@@ -63,6 +63,70 @@
     ["#6b4a3f", "#3a2620"], ["#3f5e4c", "#203328"], ["#5a4a6e", "#2c2437"]
   ];
 
+  var LANG = "zh";
+
+  function tr(s) {
+    if (LANG !== "en" || !s) return s;
+    var en = (window.APP_I18N && window.APP_I18N.en) || {};
+    return en[s] || s;
+  }
+
+  function trf(s) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var out = tr(s);
+    for (var i = 0; i < args.length; i++)
+      out = out.split("{" + i + "}").join(args[i]);
+    return out;
+  }
+
+  function translateStatic(root) {
+    if (LANG !== "en") return;
+    var en = (window.APP_I18N && window.APP_I18N.en) || {};
+    var keys = Object.keys(en).sort(function (a, b) { return b.length - a.length; });
+    var nodes = [];
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentNode;
+        while (p && p !== root) {
+          if (p.id === "grid" || p.id === "hiddenList") return NodeFilter.FILTER_REJECT;
+          p = p.parentNode;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    }, false);
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var s = n.nodeValue;
+      if (!s || !/[一-鿿]/.test(s)) return;
+      var trimmed = s.trim();
+      if (en[trimmed]) { n.nodeValue = s.replace(trimmed, en[trimmed]); return; }
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (k.length >= 2 && s.indexOf(k) >= 0) s = s.split(k).join(en[k]);
+      }
+      n.nodeValue = s;
+    });
+    var attrs = ["placeholder", "title", "aria-label"];
+    root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(function (el) {
+      attrs.forEach(function (a) {
+        var v = el.getAttribute(a);
+        if (v && /[一-鿿]/.test(v)) el.setAttribute(a, tr(v));
+      });
+    });
+  }
+
+  function setLang(lang) {
+    LANG = lang === "en" ? "en" : "zh";
+    document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+    document.title = tr("应用库");
+    translateStatic(document.body);
+    updateChips();
+    if (state.entries.length) {
+      updateStats();
+      applyFilter(false);
+    }
+  }
+
   function post(cmd, path, extra) {
     if (!bridge) return;
     bridge.postMessage(cmd + "\n" + (path || "") + "\n" + (extra || ""));
@@ -159,7 +223,7 @@
     t.type = "button";
     t.className = "tile";
     t.dataset.id = e.id;
-    t.title = e.path + "  ·  " + kindLabel(e.kind);
+    t.title = e.path + "  ·  " + tr(kindLabel(e.kind));
     t.style.opacity = reduced ? "1" : "0";
 
     var pal = paletteOf(e.name);
@@ -182,7 +246,7 @@
     t.type = "button";
     t.className = "tile folder-tile";
     t.dataset.folder = name;
-    t.title = "文件夹：" + name + "（" + members.length + " 项）";
+    t.title = trf("文件夹：{0}（{1} 项）", name, members.length);
     t.style.opacity = reduced ? "1" : "0";
 
     var minis = "";
@@ -328,7 +392,7 @@
     if (d.target) {
       var name = d.target.dataset.folder;
       post("move", d.e.path, name);
-      toast("已移入「" + name + "」");
+      toast(trf("已移入「{0}」", name));
     }
   }
 
@@ -445,17 +509,17 @@
     empty.hidden = visible.length > 0 || state.scanning;
     if (!empty.hidden) {
       if (state.query) {
-        emptyText.textContent = "没有找到「" + state.query + "」";
-        emptyHint.textContent = "换一个关键词，或按 Esc 关闭";
+        emptyText.textContent = trf("没有找到「{0}」", state.query);
+        emptyHint.textContent = tr("换一个关键词，或按 Esc 关闭");
       } else if (state.openFolder !== null) {
-        emptyText.textContent = "「" + state.openFolder + "」还是空的";
-        emptyHint.textContent = "回到上一层，把图标拖到这个文件夹上";
+        emptyText.textContent = trf("「{0}」还是空的", state.openFolder);
+        emptyHint.textContent = tr("回到上一层，把图标拖到这个文件夹上");
       } else if (!state.entries.length) {
-        emptyText.textContent = "库还是空的";
-        emptyHint.textContent = "把 .lnk / .url 拖进仓库文件夹，或用右上角「添加文件」";
+        emptyText.textContent = tr("库还是空的");
+        emptyHint.textContent = tr("把 .lnk / .url 拖进仓库文件夹，或用右上角「添加文件」");
       } else {
-        emptyText.textContent = "这一类里还没有内容";
-        emptyHint.textContent = "换一个分类，或按 Esc 关闭";
+        emptyText.textContent = tr("这一类里还没有内容");
+        emptyHint.textContent = tr("换一个分类，或按 Esc 关闭");
       }
     }
     enterHint.hidden = !(state.query && visible.length > 0);
@@ -479,11 +543,12 @@
       if (e.source !== "vault" && e.source !== "manual" && e.source !== "project") installed++;
     });
     if (!total) {
-      stats.textContent = "库还是空的";
+      stats.textContent = tr("库还是空的");
       return;
     }
-    stats.textContent = "共 " + total + " 项 · 文件夹 " + state.folders.length +
-      (installed ? " · 已安装 " + installed : "");
+    stats.textContent = installed
+      ? trf("共 {0} 项 · 文件夹 {1} · 已安装 {2}", total, state.folders.length, installed)
+      : trf("共 {0} 项 · 文件夹 {1}", total, state.folders.length);
   }
 
   function updateCrumb() {
@@ -493,7 +558,7 @@
     }
     crumb.hidden = false;
     crumbName.textContent = state.openFolder;
-    crumbCount.textContent = membersOf(state.openFolder).length + " 项";
+    crumbCount.textContent = trf("{0} 项", membersOf(state.openFolder).length);
   }
 
   function enterFolder(name) {
@@ -623,6 +688,7 @@
     chips.querySelectorAll(".chip").forEach(function (b) {
       var hidden = b.dataset.cat === "项目" && !hasProjects;
       b.style.display = hidden ? "none" : "";
+      b.textContent = tr(b.dataset.cat);
       var on = b.dataset.cat === state.category;
       b.classList.toggle("on", on);
       if (on) active = b;
@@ -659,7 +725,7 @@
       return '<button data-menu="' + it[0] + '"' +
         (it[3] ? ' class="danger"' : "") + ">" +
         iconSvg(it[2]) +
-        "<span>" + it[1] + "</span></button>";
+        "<span>" + tr(it[1]) + "</span></button>";
     }).join("");
     menu.hidden = false;
     var mw = menu.offsetWidth || 168, mh = menu.offsetHeight || 120;
@@ -699,13 +765,13 @@
     else if (action === "moveout") post("move", e.path, "");
     else if (action === "hide") {
       confirmAction("从库中隐藏",
-        "只会从应用库隐藏，不会删除快捷方式文件。（" + e.path + "）",
+        trf("只会从应用库隐藏，不会删除快捷方式文件。（{0}）", e.path),
         "隐藏", function () {
           post("hide", e.path);
           removeTile(e);
-          toast("已隐藏「" + e.name + "」", "撤销", function () {
+          toast(trf("已隐藏「{0}」", e.name), tr("撤销"), function () {
             post("unhide", e.path);
-            toast("已恢复「" + e.name + "」");
+            toast(trf("已恢复「{0}」", e.name));
           });
         });
     }
@@ -736,7 +802,7 @@
   var modalCb = null;
 
   function promptModal(title, initial, tip, cb) {
-    modalTitle.textContent = title;
+    modalTitle.textContent = tr(title);
     modalInput.value = initial || "";
     modalTip.textContent = tip || "";
     modalCb = cb;
@@ -759,8 +825,8 @@
   function submitModal() {
     if (!modalCb) return;
     var v = modalInput.value.trim();
-    if (!v) { modalTip.textContent = "名称不能为空"; return; }
-    if (/[\\/:*?"<>|]/.test(v)) { modalTip.textContent = "不能包含 \\ / : * ? \" < > |"; return; }
+    if (!v) { modalTip.textContent = tr("名称不能为空"); return; }
+    if (/[\\/:*?"<>|]/.test(v)) { modalTip.textContent = tr("不能包含 \\ / : * ? \" < > |"); return; }
     var cb = modalCb;
     closeModal();
     cb(v);
@@ -785,7 +851,7 @@
       else if (a === "folder") post("addfolder");
       else if (a === "rescan") requestRescan();
       else if (a === "newfolder") {
-        promptModal("新建文件夹", "", "创建在 " + (state.vault || "快捷方式仓库") + " 下，之后把图标拖进去", function (v) {
+        promptModal("新建文件夹", "", trf("创建在 {0} 下，之后把图标拖进去", state.vault || tr("快捷方式仓库")), function (v) {
           post("mkdir", v);
         });
       } else if (a === "suggest") openSuggest();
@@ -829,7 +895,7 @@
 
   function openSuggest() {
     var groups = buildSuggestions();
-    if (!groups.length) { toast("没有可以建议分组的项目"); return; }
+    if (!groups.length) { toast(tr("没有可以建议分组的项目")); return; }
     suggestGroups = groups;
     suggestList.innerHTML = "";
     groups.forEach(function (g, idx) {
@@ -843,13 +909,13 @@
       info.className = "suggest-info";
       var name = document.createElement("div");
       name.className = "suggest-name";
-      name.textContent = g.name;
+      name.textContent = tr(g.name);
       var count = document.createElement("b");
       count.textContent = g.entries.length;
       name.appendChild(count);
       var apps = document.createElement("div");
       apps.className = "suggest-apps";
-      apps.textContent = g.entries.map(function (e) { return e.name; }).join("、");
+      apps.textContent = g.entries.map(function (e) { return e.name; }).join(LANG === "en" ? ", " : "、");
       info.appendChild(name); info.appendChild(apps);
       row.appendChild(cb); row.appendChild(info);
       suggestList.appendChild(row);
@@ -870,12 +936,12 @@
     suggestGroups.forEach(function (g, idx) {
       var cb = suggestList.querySelector('input[data-idx="' + idx + '"]');
       if (!cb || !cb.checked) return;
-      payload.push(g.name + String.fromCharCode(9) + g.entries.map(function (e) { return e.path; }).join(String.fromCharCode(9)));
+      payload.push(tr(g.name) + String.fromCharCode(9) + g.entries.map(function (e) { return e.path; }).join(String.fromCharCode(9)));
     });
-    if (!payload.length) { toast("没有勾选任何分组"); return; }
+    if (!payload.length) { toast(tr("没有勾选任何分组")); return; }
     post("applygroups", "", payload.join(String.fromCharCode(10)));
     closeSuggest();
-    toast("正在按建议分组…");
+    toast(tr("正在按建议分组…"));
   });
   suggestModal.addEventListener("mousedown", function (ev) {
     if (ev.target === suggestModal) closeSuggest();
@@ -898,31 +964,31 @@
     setMain.hidden = false;
     setHidden.hidden = true;
     state.hotkeyRecording = false;
-    hotkeyAction.textContent = "录制";
-    hotkeyTextEl.textContent = state.hotkeyText || "未设置";
+    hotkeyAction.textContent = tr("录制");
+    hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
     document.addEventListener("keydown", function (ev) {
     if (!state.hotkeyRecording) return;
     ev.preventDefault();
     ev.stopPropagation();
     if (ev.key === "Escape") {
       state.hotkeyRecording = false;
-      hotkeyAction.textContent = "录制";
-      hotkeyTextEl.textContent = state.hotkeyText || "未设置";
+      hotkeyAction.textContent = tr("录制");
+      hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
       return;
     }
     if (ev.isComposing) return;
     var mods = (ev.shiftKey ? 1 : 0) | (ev.ctrlKey ? 2 : 0) | (ev.altKey ? 4 : 0);
     if (mods === 0 && (ev.keyCode === 8 || ev.keyCode === 46)) {
       state.hotkeyRecording = false;
-      hotkeyAction.textContent = "保存…";
+      hotkeyAction.textContent = tr("保存…");
       post("sethotkey", "0|0");
       return;
     }
-    if (mods === 0) { hotkeyTextEl.textContent = "需要 Ctrl/Alt/Shift"; return; }
+    if (mods === 0) { hotkeyTextEl.textContent = tr("需要 Ctrl/Alt/Shift"); return; }
     var vk = ev.keyCode;
     if (!vk || vk === 16 || vk === 17 || vk === 18 || vk === 91 || vk === 92 || vk === 93) return;
     state.hotkeyRecording = false;
-    hotkeyAction.textContent = "保存…";
+    hotkeyAction.textContent = tr("保存…");
     post("sethotkey", mods + "|" + vk);
   }, true);
 
@@ -941,7 +1007,7 @@
   function closeSettings() {
     setModal.hidden = true;
     state.hotkeyRecording = false;
-    hotkeyAction.textContent = "录制";
+    hotkeyAction.textContent = tr("录制");
   }
 
   setModal.addEventListener("mousedown", function (ev) {
@@ -960,13 +1026,13 @@
   document.getElementById("hotkeyRow").addEventListener("click", function () {
     if (state.hotkeyRecording) return;
     state.hotkeyRecording = true;
-    hotkeyAction.textContent = "按键…";
+    hotkeyAction.textContent = tr("按键…");
     hotkeyTextEl.textContent = "…";
   });
   document.getElementById("setRestart").addEventListener("click", function () { post("restart"); });
   document.getElementById("restoreHidden").addEventListener("click", function () {
     post("unhideall");
-    toast("已恢复所有隐藏项目");
+    toast(tr("已恢复所有隐藏项目"));
     renderHidden([]);
   });
 
@@ -975,7 +1041,7 @@
     hiddenCount.textContent = (items || []).length;
     box.innerHTML = "";
     if (!items || !items.length) {
-      box.innerHTML = '<div class="hidden-empty">没有隐藏的项目</div>';
+      box.innerHTML = '<div class="hidden-empty">' + esc(tr("没有隐藏的项目")) + '</div>';
       return;
     }
     items.forEach(function (it) {
@@ -986,11 +1052,11 @@
       name.textContent = it.name;
       name.title = it.path;
       var btn = document.createElement("button");
-      btn.textContent = "恢复";
+      btn.textContent = tr("恢复");
       btn.addEventListener("click", function () {
         post("unhide", it.path);
         row.remove();
-        toast("已恢复「" + it.name + "」");
+        toast(trf("已恢复「{0}」", it.name));
         if (!box.querySelector(".hidden-row")) renderHidden([]);
       });
       row.appendChild(name);
@@ -1004,23 +1070,23 @@
     ev.stopPropagation();
     if (ev.key === "Escape") {
       state.hotkeyRecording = false;
-      hotkeyAction.textContent = "录制";
-      hotkeyTextEl.textContent = state.hotkeyText || "未设置";
+      hotkeyAction.textContent = tr("录制");
+      hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
       return;
     }
     if (ev.isComposing) return;
     var mods = (ev.shiftKey ? 1 : 0) | (ev.ctrlKey ? 2 : 0) | (ev.altKey ? 4 : 0);
     if (mods === 0 && (ev.keyCode === 8 || ev.keyCode === 46)) {
       state.hotkeyRecording = false;
-      hotkeyAction.textContent = "保存…";
+      hotkeyAction.textContent = tr("保存…");
       post("sethotkey", "0|0");
       return;
     }
-    if (mods === 0) { hotkeyTextEl.textContent = "需要 Ctrl/Alt/Shift"; return; }
+    if (mods === 0) { hotkeyTextEl.textContent = tr("需要 Ctrl/Alt/Shift"); return; }
     var vk = ev.keyCode;
     if (!vk || vk === 16 || vk === 17 || vk === 18 || vk === 91 || vk === 92 || vk === 93) return;
     state.hotkeyRecording = false;
-    hotkeyAction.textContent = "保存…";
+    hotkeyAction.textContent = tr("保存…");
     post("sethotkey", mods + "|" + vk);
   }, true);
 
@@ -1028,7 +1094,7 @@
     r.addEventListener("change", function () {
       state.display = r.value;
       post("setdisplay", r.value);
-      toast("已保存，下次启动生效");
+      toast(tr("已保存，下次启动生效"));
     });
   });
 
@@ -1099,9 +1165,9 @@
   var confirmCb = null;
 
   function confirmAction(title, text, okLabel, cb) {
-    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmTitle").textContent = tr(title);
     document.getElementById("confirmText").textContent = text;
-    document.getElementById("confirmOk").textContent = okLabel || "确定";
+    document.getElementById("confirmOk").textContent = tr(okLabel || "确定");
     confirmCb = cb;
     confirmModal.hidden = false;
     if (!reduced && window.anime) {
@@ -1130,9 +1196,9 @@
 
   var toastTimer = null;
   function toast(text, actionLabel, actionCb) {
-    toastText.textContent = text;
+    toastText.textContent = tr(text);
     if (actionLabel) {
-      toastAction.textContent = actionLabel;
+      toastAction.textContent = tr(actionLabel);
       toastAction.hidden = false;
       toastAction.onclick = function () {
         hideToast();
@@ -1178,14 +1244,14 @@
       renderHidden(msg.items || []);
     } else if (msg.type === "hotkey") {
       state.hotkeyRecording = false;
-      hotkeyAction.textContent = "录制";
+      hotkeyAction.textContent = tr("录制");
       if (msg.ok) {
-        state.hotkeyText = msg.text || "未设置";
+        state.hotkeyText = msg.text || tr("未设置");
         hotkeyTextEl.textContent = state.hotkeyText;
-        toast("快捷键：" + state.hotkeyText);
+        toast(trf("快捷键：{0}", state.hotkeyText));
       } else {
-        hotkeyTextEl.textContent = state.hotkeyText || "未设置";
-        toast(msg.error || "快捷键被占用");
+        hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
+        toast(msg.error || tr("快捷键被占用"));
       }
     } else if (msg.type === "display") {
       if (msg.display) state.display = msg.display;
@@ -1194,6 +1260,7 @@
       var radio = setModal.querySelector('input[name="display"][value="' + state.display + '"]');
       if (radio) radio.checked = true;
     } else if (msg.type === "settings") {
+      if (msg.lang) setLang(msg.lang);
       if (msg.display) {
         state.display = msg.display;
         state.fullscreen = (msg.display === "fullscreen");
@@ -1225,6 +1292,7 @@
     post("ready");
   } else {
     // Browser preview (index.html opened directly): sample data.
+    if (location.hash.indexOf("lang=en") >= 0) setLang("en");
     var names = ["Photoshop", "Lightroom", "LM Studio", "PyCharm", "Obsidian", "Telegram",
       "Firefox", "KeePass", "ImageGlass", "LosslessCut", "GitHub Desktop", "Clash",
       "Sequator", "7-Zip", "OBS Studio", "Steam", "Spotify", "VS Code", "Terminal",
@@ -1245,7 +1313,7 @@
     render(sample, ["开发", "设计"], false);
     document.body.classList.add("booted");
     setTimeout(updateChips, 30);
-    if (location.hash === "#settings") setTimeout(openSettings, 80);
-    if (location.hash === "#suggest") setTimeout(openSuggest, 80);
+    if (location.hash.indexOf("settings") >= 0) setTimeout(openSettings, 80);
+    if (location.hash.indexOf("suggest") >= 0) setTimeout(openSuggest, 80);
   }
 })();

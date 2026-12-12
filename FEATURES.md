@@ -30,6 +30,7 @@
 ```ini
 vault=C:\Users\<你>\Documents\Shortcuts|2   # 快捷方式仓库；首次运行由引导窗口写入
 display=fullscreen                           # fullscreen | window
+language=auto                                # auto | zh | en
 hotkey=0                                     # .lnk 热键字（低字节 VK，高字节修饰键）
 
 # 可选：
@@ -260,6 +261,7 @@ AppLibrary.exe --icon "<快捷方式>" out.png  :: 导出 256px 图标
 - 2026-12-12 首次运行引导：`FirstRunForm` 问仓库位置，默认 `文档\Shortcuts`，确认后建目录并写最小配置
 - 2026-12-12 公开版收敛：默认只扫描仓库，不再默认扫开始菜单/用户目录项目；空库显示「把 .lnk / .url 拖进仓库」的引导；`projects=` 保留为旧配置兼容
 - 2026-12-12 分类修复：`.lnk` 按目标归类（.bat/.cmd/.ps1 → 脚本，.html/.url → 网页），「脚本」从 1 条恢复到 10 条；「项目」分类改为有项目条目时才显示；缓存头 bump 到 v4
+- 2026-12-12 中英文界面（A 档）：跟随系统 UI 语言，`language=auto|zh|en` 覆盖，`--lang` 单次强制；首次引导、窗口标题、设置、菜单、空状态和常见提示英文化
 
 ---
 
@@ -271,3 +273,13 @@ AppLibrary.exe --icon "<快捷方式>" out.png  :: 导出 256px 图标
 - WebView2 SDK：`fetch-vendor.bat` 从 NuGet 拉 `Microsoft.Web.WebView2` 1.0.2210.55，不再从 SimHub/ImageGlass 抠 DLL
 
 完整清单见 [THIRD-PARTY.md](THIRD-PARTY.md)。开源时请保留这些许可与来源说明。
+
+---
+
+## 20. 中英文界面（A 档）
+
+- **语言判断**：`Config.SystemLanguage()` 看 `CultureInfo.CurrentUICulture`，`zh` → 中文，其他 → 英文；`library.cfg` 的 `language=auto|zh|en` 可覆盖，重启生效；`--lang en|zh` 只对本次运行生效
+- **宿主文案**：`AppLibrary.cs` 里的 `L.T(zh, en)`；首次引导、窗口标题、toast、MessageBox、文件对话框都走它
+- **前端文案**：静态文案在 `web/i18n.js`（`window.APP_I18N.en`）；`app.js` 的 `tr()/trf()` 翻译动态文案；`translateStatic()` 在 `settings` 消息到达时翻译静态 DOM，排除 `#grid` / `#hiddenList`
+- **内部 key 仍是中文**：`state.category`、`CATS`、`kindLabel` 不做重构，只翻译显示，避免影响筛选和缓存签名
+- **已知**：桌面热键快捷方式仍叫 `应用库.lnk`，没有随语言改名，避免打断已有热键；首次引导的文件夹选择器使用系统语言

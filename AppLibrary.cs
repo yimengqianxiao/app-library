@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -30,9 +31,27 @@ namespace AppLibrary
     }
 
 
+    // Minimal two-language lookup. Chinese is the source language; English is
+    // used when the system UI language is not Chinese or via --lang en.
+    static class L
+    {
+        public static string Lang = "zh";
+
+        public static string T(string zh, string en)
+        {
+            return Lang == "en" ? en : zh;
+        }
+
+        public static string AppName
+        {
+            get { return Lang == "en" ? "AppLibrary" : "应用库"; }
+        }
+    }
+
     static class Program
     {
         static Mutex InstanceMutex;
+        public static string ForcedLanguage;
 
         public static void ReleaseInstance()
         {
@@ -51,6 +70,15 @@ namespace AppLibrary
         [STAThread]
         static void Main(string[] args)
         {
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--lang")
+                {
+                    string v = args[i + 1].ToLowerInvariant();
+                    if (v == "zh" || v == "en") ForcedLanguage = v;
+                }
+            }
+
             if (args.Length >= 3 && args[0] == "--icon")
             {
                 string data = IconExtractor.Get(args[1], 256);
@@ -80,6 +108,16 @@ namespace AppLibrary
             CaptureBackdrop();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            string cfgPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "library.cfg");
+            if (File.Exists(cfgPath))
+            {
+                Config boot = Config.Load(cfgPath);
+                L.Lang = ForcedLanguage ?? boot.ResolveLanguage();
+            }
+            else
+            {
+                L.Lang = ForcedLanguage ?? Config.SystemLanguage();
+            }
             EnsureFirstRunConfig();
             LogoForm logo = new LogoForm();
             LauncherForm launcher = new LauncherForm(logo);
@@ -128,6 +166,7 @@ namespace AppLibrary
 
                 Config c = new Config();
                 c.FilePath = cfgPath;
+                c.Language = L.Lang;
                 c.AddRoot(vault, 2, ScanMode.Vault);
                 c.Save();
             }
@@ -258,6 +297,7 @@ namespace AppLibrary
         public List<string> Files = new List<string>();
         public HashSet<string> Hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public string Display = "fullscreen";
+        public string Language = "auto";
         public int Hotkey = 0;
 
         public string PrimaryVault
@@ -282,6 +322,18 @@ namespace AppLibrary
                     docs = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 return Path.Combine(docs, "Shortcuts");
             }
+        }
+
+        public static string SystemLanguage()
+        {
+            string two = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            return two == "zh" ? "zh" : "en";
+        }
+
+        public string ResolveLanguage()
+        {
+            if (Language == "zh" || Language == "en") return Language;
+            return SystemLanguage();
         }
 
         public static Config Load(string path)
@@ -324,6 +376,10 @@ namespace AppLibrary
                         else if (key == "display")
                         {
                             c.Display = val;
+                        }
+                        else if (key == "language")
+                        {
+                            c.Language = val;
                         }
                         else if (key == "hotkey")
                         {
@@ -374,6 +430,7 @@ namespace AppLibrary
             foreach (string f in Files) sb.AppendLine("file=" + f);
             foreach (string h in Hidden) sb.AppendLine("hidden=" + h);
             sb.AppendLine("display=" + (Display == null ? "fullscreen" : Display));
+            sb.AppendLine("language=" + (Language == null ? "auto" : Language));
             sb.AppendLine("hotkey=" + Hotkey);
             File.WriteAllText(FilePath, sb.ToString(), new UTF8Encoding(false));
         }
@@ -395,7 +452,7 @@ namespace AppLibrary
 
         public FirstRunForm(string defaultPath)
         {
-            Text = "应用库 · 首次使用";
+            Text = L.T("应用库 · 首次使用", "AppLibrary · First run");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
@@ -406,13 +463,14 @@ namespace AppLibrary
             ClientSize = new Size(520, 196);
 
             Label title = new Label();
-            title.Text = "把快捷方式仓库放在哪里？";
+            title.Text = L.T("把快捷方式仓库放在哪里？", "Where should the shortcut vault live?");
             title.Font = new Font(Font.FontFamily, 12F, FontStyle.Bold);
             title.SetBounds(24, 18, 470, 30);
             Controls.Add(title);
 
             Label desc = new Label();
-            desc.Text = "以后把 .lnk / .url 丢进这个文件夹，就会出现在应用库里。\n路径随时可以改。";
+            desc.Text = L.T("以后把 .lnk / .url 丢进这个文件夹，就会出现在应用库里。\n路径随时可以改。",
+                            "Drop .lnk / .url files here. They show up in AppLibrary.\nYou can change the path later.");
             desc.SetBounds(24, 54, 470, 42);
             Controls.Add(desc);
 
@@ -422,13 +480,13 @@ namespace AppLibrary
             Controls.Add(pathBox);
 
             Button browse = new Button();
-            browse.Text = "浏览…";
+            browse.Text = L.T("浏览…", "Browse…");
             browse.SetBounds(394, 98, 90, 30);
             browse.Click += delegate { BrowseFolder(); };
             Controls.Add(browse);
 
             Button def = new Button();
-            def.Text = "用默认位置";
+            def.Text = L.T("用默认位置", "Use default");
             def.SetBounds(248, 146, 112, 32);
             def.Click += delegate
             {
@@ -438,7 +496,7 @@ namespace AppLibrary
             Controls.Add(def);
 
             Button ok = new Button();
-            ok.Text = "使用此位置";
+            ok.Text = L.T("使用此位置", "Use folder");
             ok.SetBounds(372, 146, 112, 32);
             ok.Click += delegate { Accept(); };
             Controls.Add(ok);
@@ -452,16 +510,18 @@ namespace AppLibrary
             try { p = Path.GetFullPath(VaultPath); }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "这个路径不可用：\n" + VaultPath + "\n\n" + ex.Message,
-                                "应用库", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, L.T("这个路径不可用：\n" + VaultPath + "\n\n" + ex.Message,
+                                          "This path is not usable:\n" + VaultPath + "\n\n" + ex.Message),
+                                L.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             pathBox.Text = p;
             try { Directory.CreateDirectory(p); }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "无法创建这个文件夹：\n" + p + "\n\n" + ex.Message,
-                                "应用库", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, L.T("无法创建这个文件夹：\n" + p + "\n\n" + ex.Message,
+                                          "Could not create this folder:\n" + p + "\n\n" + ex.Message),
+                                L.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             DialogResult = DialogResult.OK;
@@ -471,7 +531,7 @@ namespace AppLibrary
         {
             using (FolderBrowserDialog d = new FolderBrowserDialog())
             {
-                d.Description = "选择快捷方式仓库文件夹";
+                d.Description = L.T("选择快捷方式仓库文件夹", "Choose the shortcut vault folder");
                 d.ShowNewFolderButton = true;
                 string cur = pathBox.Text.Trim();
                 if (Directory.Exists(cur)) d.SelectedPath = cur;
@@ -1563,7 +1623,7 @@ namespace AppLibrary
         public LauncherForm(LogoForm logoForm)
         {
             logo = logoForm;
-            Text = "应用库";
+            Text = L.AppName;
             AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
@@ -1825,7 +1885,7 @@ namespace AppLibrary
             }
             catch (Exception ex)
             {
-                MessageBox.Show("界面初始化失败：\n" + ex.Message, "应用库");
+                MessageBox.Show(L.T("界面初始化失败：\n" + ex.Message, "UI initialization failed:\n" + ex.Message), L.AppName);
                 Close();
             }
         }
@@ -1853,7 +1913,8 @@ namespace AppLibrary
                     LogBoot("ui ready");
                     Send("{\"type\":\"settings\",\"display\":" + Json(cfg.Display) +
                          ",\"hotkey\":" + cfg.Hotkey + ",\"hotkeyText\":" + Json(HotkeyText(cfg.Hotkey)) +
-                         ",\"vault\":" + Json(cfg.PrimaryVault) + "}");
+                         ",\"vault\":" + Json(cfg.PrimaryVault) +
+                         ",\"lang\":" + Json(L.Lang) + "}");
                     if (TryLoadAndSendCache())
                     {
                         cacheSent = true;
@@ -1937,18 +1998,18 @@ namespace AppLibrary
                         int mods, vk;
                         if (hp.Length != 2 || !int.TryParse(hp[0], out mods) || !int.TryParse(hp[1], out vk))
                         {
-                            Send("{\"type\":\"hotkey\",\"ok\":false,\"error\":\"组合键无效\"}");
+                            Send("{\"type\":\"hotkey\",\"ok\":false,\"error\":" + Json(L.T("组合键无效", "Invalid key combination")) + "}");
                             break;
                         }
                         bool clearHotkey = (mods == 0 && vk == 0);
                         if (!clearHotkey && (mods < 1 || mods > 7 || vk <= 0 || vk > 255))
                         {
-                            Send("{\"type\":\"hotkey\",\"ok\":false,\"error\":\"组合键无效\"}");
+                            Send("{\"type\":\"hotkey\",\"ok\":false,\"error\":" + Json(L.T("组合键无效", "Invalid key combination")) + "}");
                             break;
                         }
                         if (!clearHotkey && mods == 6 && vk == 0x2E)
                         {
-                            Send("{\"type\":\"hotkey\",\"ok\":false,\"error\":\"Ctrl+Alt+Del 是系统保留组合\"}");
+                            Send("{\"type\":\"hotkey\",\"ok\":false,\"error\":" + Json(L.T("Ctrl+Alt+Del 是系统保留组合", "Ctrl+Alt+Del is reserved by Windows")) + "}");
                             break;
                         }
                         string err;
@@ -2304,8 +2365,9 @@ namespace AppLibrary
             }
             catch (Exception ex)
             {
-                Send("{\"type\":\"toast\",\"text\":" + Json("启动失败：" + ex.Message) + "}");
-                MessageBox.Show(this, "启动失败：\n" + path + "\n\n" + ex.Message, "应用库");
+                Send("{\"type\":\"toast\",\"text\":" + Json(L.T("启动失败：" + ex.Message, "Launch failed: " + ex.Message)) + "}");
+                MessageBox.Show(this, L.T("启动失败：\n" + path + "\n\n" + ex.Message,
+                                          "Could not launch:\n" + path + "\n\n" + ex.Message), L.AppName);
             }
         }
 
@@ -2396,7 +2458,7 @@ namespace AppLibrary
 
         static string HotkeyText(int word)
         {
-            if (word == 0) return "未设置";
+            if (word == 0) return L.T("未设置", "Not set");
             int mods = (word >> 8) & 0xFF;
             int vk = word & 0xFF;
             string text = "";
@@ -2410,7 +2472,7 @@ namespace AppLibrary
         {
             error = null;
             string lnk = DesktopShortcut();
-            if (string.IsNullOrEmpty(lnk) || !File.Exists(lnk)) { error = "找不到桌面快捷方式"; return false; }
+            if (string.IsNullOrEmpty(lnk) || !File.Exists(lnk)) { error = L.T("找不到桌面快捷方式", "Desktop shortcut not found"); return false; }
             int word = (mods << 8) | vk;
             int oldWord = GetShortcutHotkey(lnk);
 
@@ -2434,7 +2496,7 @@ namespace AppLibrary
                 if (!free)
                 {
                     SetShortcutHotkey(lnk, oldWord);
-                    error = "这个组合已被其他软件或快捷方式占用";
+                    error = L.T("这个组合已被其他软件或快捷方式占用", "This combination is already used by another app or shortcut");
                     return false;
                 }
             }
@@ -2442,7 +2504,7 @@ namespace AppLibrary
             if (!SetShortcutHotkey(lnk, word))
             {
                 SetShortcutHotkey(lnk, oldWord);
-                error = "写入快捷方式失败";
+                error = L.T("写入快捷方式失败", "Could not write the shortcut");
                 return false;
             }
             cfg.Hotkey = word;
@@ -2614,16 +2676,16 @@ namespace AppLibrary
         void MoveEntry(string src, string group)
         {
             string root = VaultRoot();
-            if (root == null) { Toast("没有配置快捷方式仓库"); return; }
+            if (root == null) { Toast(L.T("没有配置快捷方式仓库", "No shortcut vault configured")); return; }
             try
             {
                 string fullSrc = Path.GetFullPath(src);
                 if (!fullSrc.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase))
                 {
-                    Toast("只有快捷方式仓库里的项目可以移动");
+                    Toast(L.T("只有快捷方式仓库里的项目可以移动", "Only items in the shortcut vault can be moved"));
                     return;
                 }
-                if (!File.Exists(fullSrc)) { Toast("源文件已不存在"); return; }
+                if (!File.Exists(fullSrc)) { Toast(L.T("源文件已不存在", "The source file no longer exists")); return; }
 
                 string destDir = root;
                 if (!string.IsNullOrEmpty(group))
@@ -2632,7 +2694,7 @@ namespace AppLibrary
                     if (safe == null) return;
                     destDir = Path.Combine(root, safe);
                 }
-                if (!Directory.Exists(destDir)) { Toast("目标文件夹不存在"); return; }
+                if (!Directory.Exists(destDir)) { Toast(L.T("目标文件夹不存在", "The target folder does not exist")); return; }
                 if (string.Equals(Path.GetDirectoryName(fullSrc), destDir, StringComparison.OrdinalIgnoreCase)) return;
 
                 string dest = Path.Combine(destDir, Path.GetFileName(fullSrc));
@@ -2647,7 +2709,7 @@ namespace AppLibrary
                 File.Move(fullSrc, dest);
                 Rescan(true);
             }
-            catch (Exception ex) { Toast("移动失败：" + ex.Message); }
+            catch (Exception ex) { Toast(L.T("移动失败：" + ex.Message, "Move failed: " + ex.Message)); }
         }
 
         void ApplyGroups(string payload)
@@ -2689,23 +2751,23 @@ namespace AppLibrary
                 }
             }
             Rescan(true);
-            Toast("已按建议归入 " + moved + " 个快捷方式");
+            Toast(L.T("已按建议归入 " + moved + " 个快捷方式", "Grouped " + moved + " shortcuts"));
         }
 
         void MakeFolder(string name)
         {
             string root = VaultRoot();
-            if (root == null) { Toast("没有配置快捷方式仓库"); return; }
+            if (root == null) { Toast(L.T("没有配置快捷方式仓库", "No shortcut vault configured")); return; }
             string safe = SafeName(name);
-            if (safe == null) { Toast("文件夹名不能为空，也不能包含 \\ / : * ? \" < > |"); return; }
+            if (safe == null) { Toast(L.T("文件夹名不能为空，也不能包含 \\ / : * ? \" < > |", "Folder name cannot be empty or contain \\ / : * ? \" < > |")); return; }
             try
             {
                 string dir = Path.Combine(root, safe);
-                if (Directory.Exists(dir)) { Toast("同名文件夹已存在"); return; }
+                if (Directory.Exists(dir)) { Toast(L.T("同名文件夹已存在", "A folder with that name already exists")); return; }
                 Directory.CreateDirectory(dir);
                 Rescan(true);
             }
-            catch (Exception ex) { Toast("创建失败：" + ex.Message); }
+            catch (Exception ex) { Toast(L.T("创建失败：" + ex.Message, "Create failed: " + ex.Message)); }
         }
 
         void RenameFolder(string oldName, string newName)
@@ -2713,17 +2775,17 @@ namespace AppLibrary
             string root = VaultRoot();
             if (root == null) return;
             string a = SafeName(oldName), b = SafeName(newName);
-            if (a == null || b == null) { Toast("文件夹名不合法"); return; }
+            if (a == null || b == null) { Toast(L.T("文件夹名不合法", "Invalid folder name")); return; }
             string src = Path.Combine(root, a), dst = Path.Combine(root, b);
             if (!Directory.Exists(src)) return;
             if (string.Equals(src, dst, StringComparison.OrdinalIgnoreCase)) return;
-            if (Directory.Exists(dst)) { Toast("同名文件夹已存在"); return; }
+            if (Directory.Exists(dst)) { Toast(L.T("同名文件夹已存在", "A folder with that name already exists")); return; }
             try
             {
                 Directory.Move(src, dst);
                 Rescan(true);
             }
-            catch (Exception ex) { Toast("重命名失败：" + ex.Message); }
+            catch (Exception ex) { Toast(L.T("重命名失败：" + ex.Message, "Rename failed: " + ex.Message)); }
         }
 
         void RemoveFolder(string name)
@@ -2738,13 +2800,13 @@ namespace AppLibrary
             {
                 if (Directory.GetFileSystemEntries(dir).Length > 0)
                 {
-                    Toast("文件夹里还有项目，先把它们移出来");
+                    Toast(L.T("文件夹里还有项目，先把它们移出来", "The folder still has items; move them out first"));
                     return;
                 }
                 Directory.Delete(dir);
                 Rescan(true);
             }
-            catch (Exception ex) { Toast("删除失败：" + ex.Message); }
+            catch (Exception ex) { Toast(L.T("删除失败：" + ex.Message, "Delete failed: " + ex.Message)); }
         }
 
         void RevealFolder(string name)
@@ -2787,8 +2849,9 @@ namespace AppLibrary
             using (OpenFileDialog d = new OpenFileDialog())
             {
                 d.Multiselect = true;
-                d.Title = "添加到应用库";
-                d.Filter = "可执行与链接 (*.exe;*.lnk;*.url;*.html;*.htm;*.ps1;*.bat;*.cmd)|*.exe;*.lnk;*.url;*.html;*.htm;*.ps1;*.bat;*.cmd|所有文件 (*.*)|*.*";
+                d.Title = L.T("添加到应用库", "Add to AppLibrary");
+                d.Filter = L.T("可执行与链接 (*.exe;*.lnk;*.url;*.html;*.htm;*.ps1;*.bat;*.cmd)|*.exe;*.lnk;*.url;*.html;*.htm;*.ps1;*.bat;*.cmd|所有文件 (*.*)|*.*",
+                               "Executables and links (*.exe;*.lnk;*.url;*.html;*.htm;*.ps1;*.bat;*.cmd)|*.exe;*.lnk;*.url;*.html;*.htm;*.ps1;*.bat;*.cmd|All files (*.*)|*.*");
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 foreach (string f in d.FileNames)
                 {
@@ -2805,7 +2868,8 @@ namespace AppLibrary
         {
             using (FolderBrowserDialog d = new FolderBrowserDialog())
             {
-                d.Description = "选择要扫描的文件夹（深度 3，自动跳过卸载程序与依赖目录）";
+                d.Description = L.T("选择要扫描的文件夹（深度 3，自动跳过卸载程序与依赖目录）",
+                                    "Choose a folder to scan (depth 3; uninstallers and dependency folders are skipped)");
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 cfg.AddRoot(d.SelectedPath, 3, ScanMode.Auto);
                 try { cfg.Save(); } catch { }

@@ -14,7 +14,7 @@ It was built around one idea: your shortcuts live in a real folder you can sync 
 
 *Development tools and a few games, all launched from one vault.*
 
-> **Status:** personal project, published as source. It is opinionated and not a general-purpose product. Issues and PRs may go unanswered. The UI and the first-run dialog are currently Chinese-only. See [README.zh-CN.md](README.zh-CN.md) for the Chinese version and [FEATURES.md](FEATURES.md) for a detailed design log (Chinese).
+> **Status:** personal project, published as source. It is opinionated and not a general-purpose product. Issues and PRs may go unanswered. The UI supports Chinese and English; it follows the Windows UI language and can be overridden with `language=` in `library.cfg`. See [README.zh-CN.md](README.zh-CN.md) for the Chinese version and [FEATURES.md](FEATURES.md) for a detailed design log (Chinese).
 
 ## Why another launcher
 
@@ -74,6 +74,7 @@ On the first launch a one-question dialog asks where the shortcut vault should l
 ```ini
 vault=C:\Users\<you>\Documents\Shortcuts|2
 display=fullscreen
+language=auto
 hotkey=0
 ```
 
@@ -93,9 +94,20 @@ Each line is `key=value`. Scan roots use `path|maxDepth`.
 | `file=<path>` | Add a single file explicitly. |
 | `hidden=<path>` | Library-only hide list. Never touches the file. |
 | `display=fullscreen\|window` | Startup display mode. |
+| `language=auto\|zh\|en` | UI language. `auto` follows the Windows UI language. |
 | `hotkey=<word>` | Shortcut hotkey word (low byte VK, high byte modifiers: 1 Shift, 2 Ctrl, 4 Alt). |
 
 Environment variables are **not** expanded; write absolute paths.
+
+## Language
+
+The UI follows the Windows UI language at startup: Chinese Windows gets Chinese, everything else gets English. Override it in `library.cfg` and restart:
+
+```ini
+language=auto   # auto | zh | en
+```
+
+For a one-off run, `AppLibrary.exe --lang en` (or `--lang zh`) forces the language without changing the config. The first-run dialog uses the same detection, so an English Windows sees an English setup dialog.
 
 ## Command line
 
@@ -104,6 +116,7 @@ AppLibrary.exe --scan                  :: scan only, writes scan_dump.txt
 AppLibrary.exe --test                  :: run in a 1200x760 test window
 AppLibrary.exe --icon "<shortcut>" out.png
 AppLibrary.exe --add "<path>"          :: add a file/folder to the vault
+AppLibrary.exe --lang en               :: force English for this run (en | zh)
 ```
 
 ## Keyboard

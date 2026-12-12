@@ -29,8 +29,11 @@
 ```ini
 vault=C:\Users\<你>\Documents\Shortcuts|2
 display=fullscreen
+language=auto
 hotkey=0
 ```
+
+界面默认跟随 Windows 显示语言：中文系统显示中文，其他系统显示英文。想固定一种，在 `library.cfg` 里写 `language=zh` 或 `language=en`，重启生效。临时测试可以用 `AppLibrary.exe --lang en`。
 
 想同时显示开始菜单或其他目录，照着 [library.cfg.example](library.cfg.example) 加可选行：
 
