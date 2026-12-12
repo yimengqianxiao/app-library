@@ -1,0 +1,15 @@
+# AppLibrary config (first run creates this automatically)
+# Scan roots: path|maxDepth
+# Environment variables are not expanded; use absolute paths.
+
+vault=C:\Users\<you>\Documents\Shortcuts|2
+
+# Optional: also show Start Menu programs
+# programs=C:\Users\<you>\AppData\Roaming\Microsoft\Windows\Start Menu\Programs|6
+# programs=C:\ProgramData\Microsoft\Windows\Start Menu\Programs|6
+
+# Optional: also show a folder of loose shortcuts
+# root=C:\Users\<you>\Desktop|1
+
+display=fullscreen
+hotkey=0

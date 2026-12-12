@@ -1,0 +1,13 @@
+web/backdrop.jpg
+scan.log
+add.log
+scan_dump.txt
+library.cfg
+*.exe
+vendor/
+Microsoft.Web.WebView2.Core.dll
+Microsoft.Web.WebView2.WinForms.dll
+WebView2Loader.dll
+.vs/
+bin/
+obj/
