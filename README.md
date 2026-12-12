@@ -2,9 +2,9 @@
 
 [简体中文](README.zh-CN.md) English
 
-A full-screen Launchpad for Windows that treats **a folder of shortcuts as your app library**.
+A full-screen Launchpad for Windows that treats **a folder of shortcuts as your app library**.Developed collaboratively with Claude Code and Deepseek.
 
-It was built around one idea: your shortcuts live in a real folder you can sync or back up, and you decide what goes in it. Nothing is discovered behind your back. The UI is plain HTML/CSS/JS running in WebView2; a small C# WinForms host does scanning, icon extraction, hotkeys and window management.
+It was built around one idea: your shortcuts live in a real folder you can sync or back up, and you decide what goes in it. Nothing is discovered behind your back. The UI is plain HTML/CSS/JS running in WebView2; a small C# WinForms host does scanning, icon extraction, hotkeys and window management. Freeing up your desktop space, it gives your Windows a macOS-like experience.
 
 ![A clean Windows desktop with only the AppLibrary icon](docs/desktop-clean.jpg)
 
