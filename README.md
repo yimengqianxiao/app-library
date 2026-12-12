@@ -10,6 +10,10 @@ It was built around one idea: your shortcuts live in a real folder you can sync 
 
 *The desktop is just the wallpaper and one icon — every app lives in one shortcut folder.*
 
+![AppLibrary with development tools and games](docs/app-demo.png)
+
+*Development tools and a few games, all launched from one vault.*
+
 > **Status:** personal project, published as source. It is opinionated and not a general-purpose product. Issues and PRs may go unanswered. The UI and the first-run dialog are currently Chinese-only. See [README.zh-CN.md](README.zh-CN.md) for the Chinese version and [FEATURES.md](FEATURES.md) for a detailed design log (Chinese).
 
 ## Why another launcher
