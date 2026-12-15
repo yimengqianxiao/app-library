@@ -14,7 +14,7 @@ Your shortcuts live in a real folder you can sync or back up, and you decide wha
 
 *Folders, apps and games, all launched from one vault.*
 
-> **Status:** personal project published as source. It is opinionated and not a general-purpose product. Issues and PRs may go unanswered. Releases are published as `AppLibrary-v<version>-win-x64.zip`; the UI supports Chinese and English. See [FEATURES.en.md](FEATURES.en.md) for an English design summary and [FEATURES.md](FEATURES.md) for the full design log (Chinese).
+> **Status:** personal project published as source. Releases are published as `AppLibrary-v<version>-win-x64.zip`; the UI supports Chinese and English. See [FEATURES.en.md](FEATURES.en.md) for an English design summary and [FEATURES.md](FEATURES.md) for the full design log (Chinese).
 
 ## Quick start (30 seconds)
 
