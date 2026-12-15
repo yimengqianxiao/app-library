@@ -173,7 +173,7 @@ namespace AppLibrary
             catch { }
         }
 
-        static string UniquePath(string dir, string baseName, string ext)
+        internal static string UniquePath(string dir, string baseName, string ext)
         {
             string p = Path.Combine(dir, baseName + ext);
             int n = 2;
@@ -185,7 +185,7 @@ namespace AppLibrary
             return p;
         }
 
-        static bool MakeShortcut(string linkPath, string target, string workDir)
+        internal static bool MakeShortcut(string linkPath, string target, string workDir)
         {
             try
             {
@@ -933,13 +933,14 @@ namespace AppLibrary
             list.Add(e);
         }
 
-        static string KeyFor(string path)
+        public static string KeyFor(string path)
         {
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".lnk")
             {
                 string cached;
                 if (linkCache.TryGetValue(path, out cached)) return cached;
+                bool emptyTarget = false;
                 try
                 {
                     Type t = Type.GetTypeFromProgID("WScript.Shell");
@@ -959,9 +960,26 @@ namespace AppLibrary
                             linkCache[path] = key;
                             return key;
                         }
+                        emptyTarget = true;
                     }
                 }
                 catch { }
+                // Shell namespace shortcuts (Control Panel, This PC, ...) have no
+                // filesystem target. Key them by file content so a copy living in
+                // the vault de-duplicates the Start Menu original.
+                if (emptyTarget)
+                {
+                    try
+                    {
+                        byte[] hash = System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(path));
+                        StringBuilder hb = new StringBuilder("lnk:");
+                        foreach (byte b in hash) hb.Append(b.ToString("x2"));
+                        string hk = hb.ToString();
+                        linkCache[path] = hk;
+                        return hk;
+                    }
+                    catch { linkCache[path] = null; return null; }
+                }
             }
             try { return Path.GetFullPath(path).Trim().ToLowerInvariant(); }
             catch { return null; }
@@ -1608,6 +1626,8 @@ namespace AppLibrary
         readonly Dictionary<string, string> iconByPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string lastSignature = "";
         string cachePath;
+        string layoutPath;
+        readonly Dictionary<string, List<string>> layout = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         bool cacheSent;
 
         void LogBoot(string msg)
@@ -1670,6 +1690,8 @@ namespace AppLibrary
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "AppLibrary", "library.cache.txt");
             try { Directory.CreateDirectory(Path.GetDirectoryName(cachePath)); } catch { }
+            layoutPath = Path.Combine(Path.GetDirectoryName(cachePath), "layout.txt");
+            LoadLayout();
 
             foreach (ScanRoot r in cfg.Roots)
             {
@@ -1915,6 +1937,7 @@ namespace AppLibrary
                          ",\"hotkey\":" + cfg.Hotkey + ",\"hotkeyText\":" + Json(HotkeyText(cfg.Hotkey)) +
                          ",\"vault\":" + Json(cfg.PrimaryVault) +
                          ",\"lang\":" + Json(L.Lang) + "}");
+                    Send(LayoutJson());
                     if (TryLoadAndSendCache())
                     {
                         cacheSent = true;
@@ -2032,6 +2055,19 @@ namespace AppLibrary
                 case "applygroups":
                     ApplyGroups(extra);
                     break;
+                case "order":
+                    {
+                        List<string> tokens = new List<string>();
+                        if (!string.IsNullOrEmpty(extra))
+                        {
+                            string[] tk = extra.Split('\t');
+                            foreach (string tok in tk)
+                                if (!string.IsNullOrEmpty(tok)) tokens.Add(tok);
+                        }
+                        layout[path] = tokens;
+                        SaveLayout();
+                    }
+                    break;
                 case "close":
                     Close();
                     break;
@@ -2078,13 +2114,76 @@ namespace AppLibrary
             return false;
         }
 
+        void LoadLayout()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(layoutPath) || !File.Exists(layoutPath)) return;
+                string[] lines = File.ReadAllLines(layoutPath, Encoding.UTF8);
+                if (lines.Length == 0 || lines[0] != "v1") return;
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    string[] p = lines[i].Split('\t');
+                    if (p.Length < 1) continue;
+                    string ctx = Unb64(p[0]);
+                    List<string> list = new List<string>();
+                    for (int j = 1; j < p.Length; j++)
+                        if (p[j].Length > 0) list.Add(Unb64(p[j]));
+                    layout[ctx] = list;
+                }
+            }
+            catch { }
+        }
+
+        void SaveLayout()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(layoutPath)) return;
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("v1");
+                foreach (KeyValuePair<string, List<string>> kv in layout)
+                {
+                    sb.Append(B64(kv.Key));
+                    foreach (string tok in kv.Value) sb.Append('\t').Append(B64(tok));
+                    sb.AppendLine();
+                }
+                string tmp = layoutPath + ".tmp";
+                File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
+                if (File.Exists(layoutPath)) File.Delete(layoutPath);
+                File.Move(tmp, layoutPath);
+            }
+            catch { }
+        }
+
+        string LayoutJson()
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.Append("{\"type\":\"order\",\"map\":{");
+            bool first = true;
+            foreach (KeyValuePair<string, List<string>> kv in layout)
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                sb.Append(Json(kv.Key)).Append(":[");
+                for (int i = 0; i < kv.Value.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append(Json(kv.Value[i]));
+                }
+                sb.Append(']');
+            }
+            sb.Append("}}");
+            return sb.ToString();
+        }
+
         bool TryLoadAndSendCache()
         {
             try
             {
                 if (string.IsNullOrEmpty(cachePath) || !File.Exists(cachePath)) return false;
                 string[] lines = File.ReadAllLines(cachePath, Encoding.UTF8);
-                if (lines.Length < 2 || lines[0] != "v4") return false;
+                if (lines.Length < 2 || lines[0] != "v5") return false;
                 List<Entry> list = new List<Entry>();
                 List<string> folders = new List<string>();
                 string sig = null;
@@ -2127,7 +2226,7 @@ namespace AppLibrary
             {
                 if (string.IsNullOrEmpty(cachePath)) return;
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine("v4");
+                sb.AppendLine("v5");
                 sb.AppendLine("sig\t" + sig);
                 foreach (string f in folders) sb.AppendLine("folder\t" + B64(f));
                 foreach (Entry e in list)
@@ -2673,6 +2772,50 @@ namespace AppLibrary
             return s;
         }
 
+        string UniqueDestPath(string destDir, string fileName)
+        {
+            string dest = Path.Combine(destDir, fileName);
+            if (!File.Exists(dest)) return dest;
+            string b = Path.GetFileNameWithoutExtension(fileName);
+            string x = Path.GetExtension(fileName);
+            int n = 2;
+            do { dest = Path.Combine(destDir, b + " (" + n + ")" + x); n++; }
+            while (File.Exists(dest) && n < 1000);
+            return dest;
+        }
+
+        bool FolderHasSameTarget(string destDir, string fullSrc)
+        {
+            try
+            {
+                string key = Scanner.KeyFor(fullSrc);
+                if (key == null) return false;
+                foreach (string f in Directory.GetFiles(destDir))
+                {
+                    string k = Scanner.KeyFor(f);
+                    if (k != null && string.Equals(k, key, StringComparison.OrdinalIgnoreCase)) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        bool ImportExternal(string fullSrc, string destDir)
+        {
+            string ext = Path.GetExtension(fullSrc).ToLowerInvariant();
+            if (ext == ".lnk" || ext == ".url")
+            {
+                string dest = UniqueDestPath(destDir, Path.GetFileName(fullSrc));
+                File.Copy(fullSrc, dest, false);
+                return true;
+            }
+            string baseName = Naming.DisplayName(fullSrc);
+            if (string.IsNullOrEmpty(baseName)) baseName = Path.GetFileNameWithoutExtension(fullSrc);
+            string lnk = Program.UniquePath(destDir, baseName, ".lnk");
+            string work = Path.GetDirectoryName(fullSrc);
+            return Program.MakeShortcut(lnk, fullSrc, work);
+        }
+
         void MoveEntry(string src, string group)
         {
             string root = VaultRoot();
@@ -2680,12 +2823,8 @@ namespace AppLibrary
             try
             {
                 string fullSrc = Path.GetFullPath(src);
-                if (!fullSrc.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase))
-                {
-                    Toast(L.T("只有快捷方式仓库里的项目可以移动", "Only items in the shortcut vault can be moved"));
-                    return;
-                }
                 if (!File.Exists(fullSrc)) { Toast(L.T("源文件已不存在", "The source file no longer exists")); return; }
+                bool inVault = fullSrc.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase);
 
                 string destDir = root;
                 if (!string.IsNullOrEmpty(group))
@@ -2695,18 +2834,21 @@ namespace AppLibrary
                     destDir = Path.Combine(root, safe);
                 }
                 if (!Directory.Exists(destDir)) { Toast(L.T("目标文件夹不存在", "The target folder does not exist")); return; }
-                if (string.Equals(Path.GetDirectoryName(fullSrc), destDir, StringComparison.OrdinalIgnoreCase)) return;
+                if (inVault && string.Equals(Path.GetDirectoryName(fullSrc), destDir, StringComparison.OrdinalIgnoreCase)) return;
 
-                string dest = Path.Combine(destDir, Path.GetFileName(fullSrc));
-                if (File.Exists(dest))
+                if (inVault)
                 {
-                    string b = Path.GetFileNameWithoutExtension(fullSrc);
-                    string x = Path.GetExtension(fullSrc);
-                    int n = 2;
-                    do { dest = Path.Combine(destDir, b + " (" + n + ")" + x); n++; }
-                    while (File.Exists(dest) && n < 1000);
+                    // Vault files are moved. External entries (Start Menu, local
+                    // projects, manual files) are copied into the vault as
+                    // shortcuts so the original stays untouched.
+                    string dest = UniqueDestPath(destDir, Path.GetFileName(fullSrc));
+                    File.Move(fullSrc, dest);
                 }
-                File.Move(fullSrc, dest);
+                else
+                {
+                    if (FolderHasSameTarget(destDir, fullSrc)) return;
+                    if (!ImportExternal(fullSrc, destDir)) { Toast(L.T("无法创建快捷方式", "Could not create shortcut")); return; }
+                }
                 Rescan(true);
             }
             catch (Exception ex) { Toast(L.T("移动失败：" + ex.Message, "Move failed: " + ex.Message)); }

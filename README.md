@@ -31,7 +31,8 @@ Also included: Steam cover art for Steam shortcuts, 256px icon extraction, icon 
 - Full-screen or 1280×800 window, switchable at runtime
 - Categories: All / Apps / Web / Scripts
 - Real-time search over names and paths
-- Phone-style folders backed by real directories; drag tiles onto a folder to move the file
+- Phone-style folders backed by real directories; drag tiles onto a folder to move the file (external entries are copied in as shortcuts, originals untouched)
+- Drag-to-reorder anywhere: reorder loose tiles and folders, reorder inside folders, move tiles out of a folder onto the breadcrumb or the drop zone at the top
 - Right-click a tile: open, reveal in Explorer, move out of folder, hide
 - Right-click any file or folder in Explorer → "Create shortcut in AppLibrary" (HKCU, no admin)
 - Steam library covers (`steam://rungameid/<id>` and `steam.exe -applaunch <id>`)

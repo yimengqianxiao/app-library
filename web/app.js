@@ -18,6 +18,7 @@
   var crumb = document.getElementById("crumb");
   var crumbName = document.getElementById("crumbName");
   var crumbCount = document.getElementById("crumbCount");
+  var dropOut = document.getElementById("dropOut");
   var modal = document.getElementById("modal");
   var setModal = document.getElementById("settings");
   var suggestModal = document.getElementById("suggest");
@@ -44,6 +45,7 @@
     openFolder: null,
     category: "全部",
     query: "",
+    order: {},
     focused: null,
     scanning: false,
     searchTimer: null,
@@ -187,8 +189,6 @@
       state.openFolder = null;
     }
 
-    var frag = document.createDocumentFragment();
-
     // Populate byId first: folder tiles read member icons from the cache.
     entries.forEach(function (e, idx) {
       e.idx = idx;
@@ -198,24 +198,64 @@
     });
 
     state.folders.forEach(function (name) {
-      var t = buildFolderTile(name);
-      state.folderTiles[name] = t;
-      frag.appendChild(t);
+      state.folderTiles[name] = buildFolderTile(name);
     });
 
     entries.forEach(function (e) {
-      var t = buildEntryTile(e);
-      state.tiles[e.id] = t;
-      frag.appendChild(t);
+      state.tiles[e.id] = buildEntryTile(e);
     });
 
-    grid.appendChild(frag);
+    appendOrdered(entries);
     updateCrumb();
     updateNames();
     updateStats();
     applyFilter(false);
     if (!quiet && !reduced) playEntrance();
     else grid.querySelectorAll(".tile").forEach(function (t) { t.style.opacity = "1"; });
+  }
+
+  function sortBySaved(items, saved, tokenOf) {
+    if (!saved || !saved.length || items.length < 2) return items.slice();
+    var idx = {};
+    saved.forEach(function (tok, i) {
+      if (!Object.prototype.hasOwnProperty.call(idx, tok)) idx[tok] = i;
+    });
+    return items.map(function (it, i) {
+      var tok = tokenOf(it);
+      var k = Object.prototype.hasOwnProperty.call(idx, tok) ? idx[tok] : Infinity;
+      return { it: it, i: i, k: k };
+    }).sort(function (a, b) {
+      if (a.k !== b.k) return a.k - b.k;
+      return a.i - b.i;
+    }).map(function (x) { return x.it; });
+  }
+
+  function appendOrdered(entries) {
+    var frag = document.createDocumentFragment();
+    var rootItems = [];
+    state.folders.forEach(function (name) {
+      rootItems.push({ t: state.folderTiles[name], token: "F:" + name });
+    });
+    entries.forEach(function (e) {
+      if (!e.group) rootItems.push({ t: state.tiles[e.id], token: "P:" + e.path });
+    });
+    sortBySaved(rootItems, state.order[""], function (x) { return x.token; })
+      .forEach(function (x) { frag.appendChild(x.t); });
+
+    state.folders.forEach(function (name) {
+      var items = [];
+      entries.forEach(function (e) {
+        if (e.group === name) items.push({ t: state.tiles[e.id], token: "P:" + e.path });
+      });
+      sortBySaved(items, state.order[name], function (x) { return x.token; })
+        .forEach(function (x) { frag.appendChild(x.t); });
+    });
+
+    entries.forEach(function (e) {
+      if (e.group && state.folders.indexOf(e.group) < 0) frag.appendChild(state.tiles[e.id]);
+    });
+
+    grid.appendChild(frag);
   }
 
   function buildEntryTile(e) {
@@ -290,11 +330,9 @@
     });
     t.addEventListener("focus", function () { state.focused = t; });
 
-    if (e.source === "vault") {
-      t.addEventListener("pointerdown", function (ev) {
-        startPointerDrag(t, e, ev);
-      });
-    }
+    t.addEventListener("pointerdown", function (ev) {
+      startPointerDrag(t, { kind: "entry", e: e }, ev);
+    });
 
     if (!reduced && window.Motion) {
       t.addEventListener("pointerdown", function () {
@@ -315,6 +353,7 @@
   function bindFolderTile(t, name) {
     t.addEventListener("click", function (ev) {
       ev.preventDefault();
+      if (suppressClick) { suppressClick = false; return; }
       enterFolder(name);
     });
     t.addEventListener("contextmenu", function (ev) {
@@ -323,6 +362,9 @@
       openMenu({ kind: "folder", name: name }, ev.clientX, ev.clientY);
     });
     t.addEventListener("focus", function () { state.focused = t; });
+    t.addEventListener("pointerdown", function (ev) {
+      startPointerDrag(t, { kind: "folder", name: name }, ev);
+    });
   }
 
   /* ---------------- pointer drag (no HTML5 DnD) ---------------- */
@@ -330,12 +372,15 @@
   var dragState = null;
   var suppressClick = false;
 
-  function startPointerDrag(t, e, ev) {
+  function startPointerDrag(t, opts, ev) {
     if (ev.button !== 0) return;
-    if (state.openFolder !== null) return;
     dragState = {
-      t: t, e: e, x0: ev.clientX, y0: ev.clientY,
-      moved: false, ghost: null, target: null
+      t: t, kind: opts.kind, e: opts.e || null, name: opts.name || null,
+      x0: ev.clientX, y0: ev.clientY,
+      moved: false, ghost: null, target: null,
+      canDropOut: opts.kind === "entry" && state.openFolder !== null,
+      canReorder: !state.query && state.category === "全部",
+      orderDirty: false
     };
     window.addEventListener("pointermove", onDragMove);
     window.addEventListener("pointerup", onDragEnd);
@@ -345,9 +390,65 @@
   function makeGhost(t) {
     var g = document.createElement("div");
     g.className = "drag-ghost";
-    var icon = t.querySelector(".icon");
-    if (icon) g.appendChild(icon.cloneNode(true));
+    var face = t.querySelector(".icon") || t.querySelector(".folder-box");
+    if (face) g.appendChild(face.cloneNode(true));
     return g;
+  }
+
+  function clearShiftAnims() {
+    grid.querySelectorAll(".tile").forEach(function (t) {
+      if (t._shiftAnim) {
+        try { t._shiftAnim.cancel(); } catch (e) {}
+        t._shiftAnim = null;
+      }
+    });
+  }
+
+  function snapshotVisible() {
+    var arr = [];
+    visibleTiles().forEach(function (t) {
+      arr.push({ t: t, r: t.getBoundingClientRect() });
+    });
+    return arr;
+  }
+
+  function playShift(prev, skip) {
+    if (reduced || !window.Element || !Element.prototype.animate) return;
+    for (var i = 0; i < prev.length; i++) {
+      var it = prev[i];
+      if (it.t === skip || !it.t.isConnected) continue;
+      var nr = it.t.getBoundingClientRect();
+      var dx = it.r.left - nr.left, dy = it.r.top - nr.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      try {
+        it.t._shiftAnim = it.t.animate(
+          [{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "translate(0,0)" }],
+          { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }
+        );
+      } catch (e) {}
+    }
+  }
+
+  function contextTokens() {
+    var out = [];
+    var root = state.openFolder === null;
+    visibleTiles().forEach(function (t) {
+      if (t.dataset.folder !== undefined) {
+        if (root) out.push("F:" + t.dataset.folder);
+      } else {
+        var e = state.byId[t.dataset.id];
+        if (e) out.push("P:" + e.path);
+      }
+    });
+    return out;
+  }
+
+  function commitOrder() {
+    if (state.query || state.category !== "全部") return;
+    var ctx = state.openFolder === null ? "" : state.openFolder;
+    var tokens = contextTokens();
+    state.order[ctx] = tokens;
+    post("order", ctx, tokens.join("\t"));
   }
 
   function onDragMove(ev) {
@@ -361,17 +462,50 @@
       d.t.classList.add("dragging");
       d.ghost = makeGhost(d.t);
       document.body.appendChild(d.ghost);
+      if (d.canDropOut && dropOut) {
+        var cr = crumb.getBoundingClientRect();
+        dropOut.style.top = Math.round(cr.top - 6) + "px";
+        dropOut.hidden = false;
+      }
     }
     ev.preventDefault();
     d.ghost.style.left = ev.clientX + "px";
     d.ghost.style.top = ev.clientY + "px";
 
     var el = document.elementFromPoint(ev.clientX, ev.clientY);
-    var folder = el && el.closest ? el.closest(".folder-tile") : null;
-    if (folder !== d.target) {
+    var tileUnder = el && el.closest ? el.closest(".tile:not(.sk)") : null;
+    if (tileUnder === d.t) tileUnder = null;
+    if (tileUnder && tileUnder.classList.contains("hidden")) tileUnder = null;
+
+    var outZone = d.canDropOut && el && el.closest ? el.closest("#dropOut, #crumb") : null;
+    var folder = null;
+    if (d.kind === "entry" && tileUnder && tileUnder.classList.contains("folder-tile")) {
+      var fr = tileUnder.getBoundingClientRect();
+      var fcx = fr.left + fr.width / 2;
+      if (Math.abs(ev.clientX - fcx) <= fr.width * 0.25) {
+        folder = tileUnder;
+        tileUnder = null;
+      }
+    }
+
+    var target = outZone || folder;
+    if (target !== d.target) {
       if (d.target) d.target.classList.remove("drop-target");
-      d.target = folder;
-      if (folder) folder.classList.add("drop-target");
+      d.target = target;
+      if (target) target.classList.add("drop-target");
+    }
+
+    if (!outZone && !folder && tileUnder && d.canReorder) {
+      var rect = tileUnder.getBoundingClientRect();
+      var after = ev.clientX > rect.left + rect.width / 2;
+      var ref = after ? tileUnder.nextSibling : tileUnder;
+      if (ref !== d.t && d.t.nextSibling !== ref) {
+        clearShiftAnims();
+        var prev = snapshotVisible();
+        grid.insertBefore(d.t, ref);
+        playShift(prev, d.t);
+        d.orderDirty = true;
+      }
     }
   }
 
@@ -385,11 +519,23 @@
     if (d.ghost) d.ghost.remove();
     d.t.classList.remove("dragging");
     if (d.target) d.target.classList.remove("drop-target");
+    if (dropOut) {
+      dropOut.hidden = true;
+      dropOut.classList.remove("drop-target");
+    }
     if (!d.moved) return;
 
     suppressClick = true;
     setTimeout(function () { suppressClick = false; }, 350);
-    if (d.target) {
+    if (d.orderDirty && d.canReorder) commitOrder();
+
+    if (!d.target) return;
+    if (d.target === dropOut || d.target === crumb) {
+      if (d.kind === "entry" && d.e) {
+        post("move", d.e.path, "");
+        toast(tr("已移出文件夹"));
+      }
+    } else if (d.kind === "entry" && d.e) {
       var name = d.target.dataset.folder;
       post("move", d.e.path, name);
       toast(trf("已移入「{0}」", name));
@@ -1276,6 +1422,8 @@
       document.body.classList.add("booted");
     } else if (msg.type === "toast") {
       toast(msg.text);
+    } else if (msg.type === "order") {
+      state.order = msg.map || {};
     } else if (msg.type === "config") {
       if (msg.error) toast(msg.error);
     }

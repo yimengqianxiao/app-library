@@ -270,6 +270,43 @@ button { font-family: inherit; }
 .crumb .back:active { transform: scale(.94); }
 .crumb-name { font-size: 14px; font-weight: 600; color: #e6e9f1; }
 .crumb-count { font-size: 11.5px; color: var(--muted); }
+.crumb.drop-target {
+  background: rgba(91, 140, 255, .16);
+  border-radius: 0 0 12px 12px;
+}
+.crumb.drop-target .crumb-name { color: #9bb6ff; }
+
+/* ---------- drag-out-of-folder drop zone ---------- */
+.drop-out {
+  position: fixed;
+  left: 50%;
+  top: 150px;
+  z-index: 30;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-radius: 16px;
+  border: 1px dashed rgba(140, 170, 255, .45);
+  background: rgba(20, 24, 36, .86);
+  color: #cfd6e6;
+  font-size: 13px;
+  white-space: nowrap;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .4);
+  pointer-events: auto;
+  transition: background .16s, border-color .16s, color .16s, transform .16s var(--ease), box-shadow .16s;
+}
+.drop-out .ico { width: 18px; height: 18px; color: #9bb6ff; }
+.drop-out.drop-target {
+  border-style: solid;
+  border-color: rgba(110, 150, 255, .95);
+  background: rgba(91, 140, 255, .34);
+  color: #fff;
+  transform: translateX(-50%) scale(1.04);
+  box-shadow: 0 0 0 4px rgba(91, 140, 255, .18), 0 16px 36px rgba(0, 0, 0, .4);
+}
 
 /* ---------- grid ---------- */
 .grid {
