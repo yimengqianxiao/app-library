@@ -10,7 +10,7 @@ It was built around one idea: your shortcuts live in a real folder you can sync 
 
 *The desktop is just the wallpaper and one icon — every app lives in one shortcut folder.*
 
-![AppLibrary with development tools and games](docs/app-demo.png)
+![AppLibrary with development tools and games](docs/app-demo-en.png)
 
 *Development tools and a few games, all launched from one vault.*
 

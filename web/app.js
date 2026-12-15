@@ -1449,16 +1449,18 @@
       "Everything", "PowerToys", "ShareX", "AutoHotkey", "Node.js", "Python",
       "claude-history", "bash-atlas", "linux-dojo", "tiny-vm", "gpx-fix",
       "english-vibe", "coach", "photo-tools", "ghdl"];
+    var designGroup = LANG === "en" ? "Design" : "设计";
+    var devGroup = LANG === "en" ? "Development" : "开发";
     var sample = names.map(function (n, i) {
       return {
         id: i, name: n,
         path: "C:\\Apps\\" + n,
         kind: i % 7 === 0 ? "web" : i % 11 === 0 ? "script" : "app",
         source: i >= 39 && i <= 42 ? "project" : i < 34 ? "vault" : "installed",
-        group: i < 6 ? "设计" : (i >= 6 && i < 12 ? "开发" : "")
+        group: i < 6 ? designGroup : (i >= 6 && i < 12 ? devGroup : "")
       };
     });
-    render(sample, ["开发", "设计"], false);
+    render(sample, [devGroup, designGroup], false);
     document.body.classList.add("booted");
     setTimeout(updateChips, 30);
     if (location.hash.indexOf("settings") >= 0) setTimeout(openSettings, 80);

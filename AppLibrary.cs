@@ -2473,7 +2473,12 @@ namespace AppLibrary
         string DesktopShortcut()
         {
             string dir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            string lnk = Path.Combine(dir, "应用库.lnk");
+            string preferred = Path.Combine(dir, L.AppName + ".lnk");
+            string legacy = Path.Combine(dir, "应用库.lnk");
+            string lnk;
+            if (File.Exists(preferred)) lnk = preferred;
+            else if (File.Exists(legacy)) lnk = legacy;
+            else lnk = preferred;
             if (!File.Exists(lnk))
             {
                 try
