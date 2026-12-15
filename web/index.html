@@ -24,6 +24,7 @@
 <symbol id="i-full" viewBox="0 -960 960 960"><path d="M150-120q-12.75 0-21.37-8.63Q120-137.25 120-150v-240q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v168l558-558H570q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h240q12.75 0 21.38 8.62Q840-822.75 840-810v240q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-168L222-180h168q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Z"/></symbol>
 <symbol id="i-window" viewBox="0 -960 960 960"><path d="M420-378 143-101q-9 9-21 9t-21-9q-9-9-9-21t9-21l277-277H190q-13 0-21.5-8.5T160-450q0-13 8.5-21.5T190-480h260q13 0 21.5 8.5T480-450v260q0 13-8.5 21.5T450-160q-13 0-21.5-8.5T420-190v-188Zm162-162h188q13 0 21.5 8.5T800-510q0 13-8.5 21.5T770-480H510q-13 0-21.5-8.5T480-510v-260q0-13 8.5-21.5T510-800q13 0 21.5 8.5T540-770v188l277-277q9-9 21-9t21 9q9 9 9 21t-9 21L582-540Z"/></symbol>
   <symbol id="i-auto" viewBox="0 -960 960 960"><path d="M451-120H180q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h271v720Zm-60-60v-600H180v600h211Zm120-331v-329h269q24 0 42 18t18 42v269H511Zm60-60h209v-209H571v209Zm-60 451v-331h329v271q0 24-18 42t-42 18H511Zm60-60h209v-211H571v211ZM391-480Zm180-91Zm0 180Z"/></symbol>
+  <symbol id="i-help" viewBox="0 -960 960 960"><path d="M424-408q0-34 10-56t34-42q18-14 27-27t9-31q0-24-16-39t-42-15q-23 0-39 12t-23 33q-5 14-16 21t-24 7q-16 0-26-11t-6-27q11-43 45-69t89-26q56 0 90 32t34 82q0 31-14 56t-43 47q-15 13-21 25t-6 29q0 15-9 25t-24 10q-15 0-25-10t-10-25Zm56 248q-18 0-31-13t-13-31q0-18 13-31t31-13q18 0 31 13t13 31q0 18-13 31t-31 13Z"/></symbol>
 </svg>
 <div class="backdrop" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true">
@@ -60,7 +61,8 @@
     <button class="act" data-action="folder" title="添加扫描目录"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder-open"></use></svg></button>
     <button class="act" data-action="newfolder" title="新建文件夹"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder"></use></svg></button>
     <button class="act" data-action="rescan" title="刷新"><svg class="ico" viewBox="0 0 24 24"><use href="#i-refresh"></use></svg></button>
-    <button class="act" data-action="suggest" title="自动分组建议"><svg class="ico" viewBox="0 0 24 24"><use href="#i-auto"></use></svg></button>
+    <button class="act" id="suggestBtn" data-action="suggest" title="自动分组建议"><svg class="ico" viewBox="0 0 24 24"><use href="#i-auto"></use></svg></button>
+    <button class="act" data-action="help" title="新手引导"><svg class="ico" viewBox="0 0 24 24"><use href="#i-help"></use></svg></button>
     <button class="act" data-action="settings" title="设置"><svg class="ico" viewBox="0 0 24 24"><use href="#i-settings"></use></svg></button>
     <span class="sep"></span>
     <button class="act" id="winBtn" title="切换最大化 / 窗口"><svg class="ico" viewBox="0 0 24 24"><use id="winIcon" href="#i-full"></use></svg></button>
@@ -89,7 +91,36 @@
   <div class="empty-mark">⌕</div>
   <p id="emptyText">没有找到匹配的项目</p>
   <span id="emptyHint">换一个关键词，或按 Esc 关闭</span>
+  <div id="emptyActions" class="empty-actions" hidden>
+    <button id="emptyImportStart" class="empty-btn primary">从开始菜单导入</button>
+    <button id="emptyAddFiles" class="empty-btn">添加文件</button>
+    <button id="emptyOpenVault" class="empty-btn">打开仓库文件夹</button>
+  </div>
+  <div id="emptyBackWrap" class="empty-actions" hidden>
+    <button id="emptyBack" class="empty-btn">返回上一级</button>
+  </div>
 </section>
+
+<div id="dragHint" class="drag-hint" hidden></div>
+<div id="extOverlay" class="ext-overlay" hidden>
+  <div class="ext-card">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-add"></use></svg>
+    <span id="extText">松开即可导入到快捷方式仓库（复制，不改原件）</span>
+  </div>
+</div>
+
+<div id="coach" class="coach" hidden>
+  <div id="coachSpot" class="coach-spot"></div>
+  <div id="coachCard" class="coach-card" role="dialog" aria-modal="true">
+    <div id="coachStep" class="coach-step"></div>
+    <h3 id="coachTitle"></h3>
+    <p id="coachText"></p>
+    <div class="coach-actions">
+      <button id="coachSkip" class="coach-skip">跳过</button>
+      <button id="coachNext" class="primary">下一步</button>
+    </div>
+  </div>
+</div>
 
 <footer class="foot">
   <span><b>Enter</b> 打开 · <b>↑↓←→</b> 选择 · <b>拖到文件夹中央</b> 归类 · 拖到图标/边缘 排序 · 文件夹内拖到顶部移出 · <b>Esc</b> 返回/关闭 · 右键管理</span>
@@ -112,26 +143,55 @@
 
 
 <div id="settings" class="modal" hidden>
-  <div class="modal-box">
+  <div class="modal-box settings-box">
     <div id="setMain">
-      <h3>设置</h3>
+      <h3>设置 <span id="appVersion" class="app-version"></span></h3>
       <div class="set-label">显示方式（下次启动生效）</div>
       <label class="opt"><input type="radio" name="display" value="fullscreen"><span>最大化（不遮任务栏）</span></label>
       <label class="opt"><input type="radio" name="display" value="window"><span>窗口（1280×800）</span></label>
-      <div class="set-label" style="margin-top:14px;">启动快捷键</div>
+      <div class="set-label" style="margin-top:14px;">界面语言</div>
+      <select id="langSelect" class="set-select">
+        <option value="auto">跟随系统</option>
+        <option value="zh">简体中文</option>
+        <option value="en">English</option>
+      </select>
+      <div class="set-label" style="margin-top:14px;">全局快捷键</div>
       <button id="hotkeyRow" class="set-row" type="button">
         <span id="hotkeyText">未设置</span>
         <span id="hotkeyAction" class="row-action">录制</span>
       </button>
-      <div class="set-tip">按 Ctrl / Alt / Shift + 键；录制时按 Delete 清除</div>
-      <div class="set-label" style="margin-top:14px;">库</div>
-      <div class="set-tip">快捷方式仓库</div>
+      <div class="set-tip">按 Ctrl / Alt / Shift + 键；录制时按 Delete 清除。应用会驻留托盘，使快捷键在任意位置生效。</div>
+      <div class="set-label" style="margin-top:14px;">启动与托盘</div>
+      <label class="opt"><input type="checkbox" id="chkAutostart"><span>开机自动启动（启动后留在托盘）</span></label>
+      <label class="opt"><input type="checkbox" id="chkTray"><span>关闭窗口时留在托盘（不退出）</span></label>
+      <div class="set-label" style="margin-top:14px;">外观与资源管理器</div>
+      <label class="opt"><input type="checkbox" id="chkBackdrop"><span>使用模糊的桌面快照作为背景</span></label>
+      <div class="set-tip">快照只保存在本机，不会上传；关闭后会立即删除本地快照。默认关闭。</div>
+      <label class="opt"><input type="checkbox" id="chkExplorer"><span>资源管理器右键「在应用库中创建快捷方式」</span></label>
+      <div class="set-label" style="margin-top:14px;">快捷方式仓库</div>
       <div id="vaultPath" class="vault-path">未配置</div>
+      <div class="set-btn-row">
+        <button id="vaultOpen" class="set-action" type="button">打开仓库文件夹</button>
+        <button id="vaultChange" class="set-action" type="button">更改仓库位置…</button>
+      </div>
+      <div class="set-label" style="margin-top:14px;">扫描目录</div>
+      <div id="rootsList" class="roots-list"></div>
+      <div class="set-btn-row">
+        <button id="rootAdd" class="set-action" type="button">添加扫描目录…</button>
+        <button id="rootStart" class="set-action" type="button">导入开始菜单</button>
+      </div>
+      <div class="set-tip">外部文件/文件夹可直接拖进窗口，文件会复制进仓库；把图标拖到文件夹中间即可归类。</div>
+      <div class="set-label" style="margin-top:14px;">其他</div>
       <button id="hiddenEntry" class="set-row" type="button">
         <span>已隐藏的项目</span>
         <span id="hiddenCount" class="row-count">0</span>
         <span class="chev">›</span>
       </button>
+      <div class="set-btn-row">
+        <button id="setGuide" class="set-action" type="button">新手引导</button>
+        <button id="setLogs" class="set-action" type="button">打开日志目录</button>
+      </div>
+      <div id="setPaths" class="set-tip set-paths"></div>
       <div class="modal-actions"><button id="setRestart">立即重启</button><button id="setClose">关闭</button></div>
     </div>
     <div id="setHidden" hidden>

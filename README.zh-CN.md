@@ -1,10 +1,10 @@
 # 应用库 AppLibrary
 
-简体中文 [English](README.md)
+简体中文 · [English](README.md)
 
-> 借助Claude code+Deepseek所做的个人项目，按源码公开。设计取舍、踩坑记录和更新日志都在 **[FEATURES.md](FEATURES.md)**。
+> 借助 Claude Code + DeepSeek 所做的个人项目，按源码公开。功能、设计取舍和踩坑记录见 **[FEATURES.md](FEATURES.md)**（中文详细版）与 **[FEATURES.en.md](FEATURES.en.md)**（英文摘要）。
 
-全屏 Launchpad。将快捷方式都收录在应用库里，让Windows拥有和macOS一样清爽的桌面。C# WinForms 只做壳和扫描，界面是 `web/` 里的 HTML/CSS/JS，跑在 WebView2 里。
+全屏 Launchpad。将快捷方式都收录在应用库里，让 Windows 拥有和 macOS 一样清爽的桌面。C# WinForms 只做壳和扫描，界面是 `web/` 里的 HTML/CSS/JS，跑在 WebView2 里。
 
 ![桌面只留壁纸和「应用库」一个图标](docs/desktop-clean.jpg)
 
@@ -12,116 +12,148 @@
 
 ![应用库界面：开发工具和几款游戏](docs/app-demo.png)
 
-*开发工具和几款游戏，都从一个仓库启动。*
+*文件夹、应用和游戏，都从一个仓库启动。*
+
+## 30 秒快速开始
+
+1. **下载**：到 Releases 页面下载最新的 `AppLibrary-v*-win-x64.zip`，解压到任意可写目录（也可以按下面的「构建」自己编译）。
+2. **运行 `AppLibrary.exe`**：首次启动向导会依次让你确认界面语言、快捷方式仓库位置，并可选择：同时显示开始菜单应用（只扫描）、显示桌面快捷方式、创建桌面快捷方式、加入资源管理器右键菜单、开机自启、是否使用桌面快照背景（默认关闭）、录制全局启动快捷键。
+3. **加应用**：直接从资源管理器把文件 / 文件夹拖进窗口（会复制进仓库，原件不动）；或者把 `.lnk` / `.url` 丢进仓库目录；或者用顶部按钮。接着拖动图标整理即可。
+
+![把应用拖到文件夹中间归类](docs/drag-group-en.gif)
+
+![拖到其它图标边缘调整顺序](docs/drag-reorder-en.gif)
+
+![文件夹内拖到顶部移出文件夹](docs/drag-out-en.gif)
+
+*拖到文件夹中间归类，拖到其它图标之间/边缘排序；文件夹内拖到顶部「移出」区域即可移出。*
 
 ## 仓库模型
 
 应用库只认一个快捷方式仓库：首次启动会问你放在哪，默认 `文档\Shortcuts`。往这个文件夹里丢 `.lnk` / `.url` 就会出现在库中；子文件夹就是界面里的文件夹。
 
 - 桌面**默认不扫描**，可以只留壁纸和「应用库」一个图标
-- 开始菜单、额外目录都是可选项，默认不开启；想加就在 `library.cfg` 里自己写
+- 开始菜单、额外目录都是可选项，默认不开启；可以在首次向导、设置里添加，或写进 `library.cfg`
 - 仓库是普通文件夹：备份、同步、在资源管理器里整理都行
 
-## 首次运行
+## 界面与操作
 
-第一次启动会弹一个窗口问仓库位置（默认 `文档\Shortcuts`），确认后创建文件夹并写 `library.cfg`：
+- **分类**：全部 / 应用 / 网页 / 脚本 / 项目（「项目」只在库里有项目条目时显示）
+- **搜索**：支持名称、路径、自定义别名、模糊子序列匹配，以及中文拼音首字母/全拼（例如 `wx` 搜「微信」/ WeChat，`vsc` 搜 Visual Studio Code）。右键图标可以「设置别名」，别名显示在图标下方并参与搜索。
+- **手机式文件夹**：把图标**拖到文件夹中央**即归类（仓库里的文件真的移动，外部条目复制 / 新建快捷方式进仓库，原件不动）；文件夹格子两侧约 25% 边缘留给排序，中间 50% 是归类区
+- **拖动排序**：零散图标和文件夹混排，文件夹内也能拖；实时插入 + 其他格子位移动画让位，顺序自动保存
+- **移出文件夹**：文件夹内把图标拖到面包屑或顶部「拖到此处移出文件夹」投放区
+- **从资源管理器拖入**：把任意文件 / 文件夹拖进窗口任意位置 → 复制 / 新建快捷方式导入仓库根目录；拖到文件夹图标上 → 导入该文件夹。拖动时有覆盖层提示，原件不变，重复项会跳过
+- **撤销**：移动、归类、重命名、自动分组、隐藏、导入后，Toast 都带「撤销」按钮（宿主保留最近的操作栈）
+- **自动分组建议**：按关键词规则建议「游戏 / 设计摄影 / 网络 / 开发 / AI 工具 / 影音 / 办公学习 / 系统工具」；发现可分组的应用时会主动弹出提示 / 工具栏显示小圆点，弹窗里可逐组取消勾选，应用后还能撤销。英文界面下文件夹名和规则文案也是英文。
+- **右键菜单**：打开 / 打开文件位置 / 设置别名 / 移出文件夹 / 从库中隐藏；文件夹右键：打开 / 重命名 / 打开位置 / 删除（仅空文件夹）
+- **从库中隐藏**：只写 `library.cfg` 的 `hidden=`，**绝不删除快捷方式文件**；有确认、撤销，设置里还能逐项「恢复」或「恢复全部」
+- **空库引导**：空仓库时显示「从开始菜单导入 / 添加文件 / 打开仓库文件夹」三个快捷按钮；空文件夹提示可返回上一级或直接拖文件进来
+- **新手引导**：首次使用有 4 步高亮引导（搜索、分类、工具栏、拖拽整理），右上角 `?` 或 设置 → 新手引导 可随时重看
+- **右键「在应用库中创建快捷方式」**：HKCU，无需管理员，对所有文件和文件夹生效；`.lnk`/`.url` 直接复制进仓库，其他文件/文件夹建快捷方式，重名自动加 ` (2)`。可在设置里开关
+- **快捷键**：`Enter` 打开第一个 / 选中项，`Esc` 清空 / 返回 / 关闭，方向键选择，`/` 或 `Ctrl+F` 聚焦搜索
+- **窗口**：右上角 × 左边的按钮即时切换「最大化（不遮任务栏）↔ 1280×800 窗口」；全屏 / 窗口启动默认可在设置里改
+
+## 全局快捷键、托盘与开机启动
+
+- 设置 →「全局快捷键」→「录制」→ 按 `Ctrl / Alt / Shift + 键`（录制时按 Delete 清除）。快捷键由应用自己用 `RegisterHotKey` 注册，冲突会提示并保留旧设置。
+- 启用快捷键或开机自启后，应用会驻留系统托盘：关闭窗口默认隐藏到托盘而不是退出；点击托盘图标或按快捷键可重新打开。托盘菜单有「打开应用库 / 设置… / 退出」。
+- 开机自启写入 HKCU Run（`AppLibrary.exe --tray`），不需要管理员；`--tray` 也可以手动从托盘区启动。
+- 单实例：再次启动会唤醒已运行的窗口，不会开第二个。
+- 说明：热键只在应用运行于托盘时全局生效；设置里开启快捷键时托盘的「关闭窗口时留在托盘」会自动勾选。
+
+## 设置
+
+右上角齿轮打开设置：
+
+- 显示方式（下次启动生效，也可用窗口按钮即时切换）
+- 界面语言（跟随系统 / 简体中文 / English，切换后自动重载界面）
+- 全局快捷键录制 / 清除
+- 开机自动启动、关闭窗口时留在托盘
+- 外观：是否使用模糊桌面快照背景（默认关闭）、资源管理器右键菜单开关
+- 更改仓库位置…（可选把原仓库文件移动到新位置）
+- 扫描目录管理：添加扫描目录…、逐项启用/停用、移除（仓库根目录不可停用或移除）
+- 打开仓库文件夹、打开日志目录
+- 隐藏的项目恢复页、新手引导、立即重启、版本号显示
+
+## 桌面背景与隐私
+
+- **默认纯色渐变背景**。桌面快照是**可选**的（首次向导里默认不勾选，设置里可开关）。
+- 开启时截取当前桌面工作区并模糊，作为本地 `backdrop.jpg` 存在数据目录（`%LOCALAPPDATA%\AppLibrary\backdrop.jpg` 或便携目录），**只保存在本机、不会上传、不会写进 `web/` 或仓库**。
+- 关闭后会立即删除本地快照文件。
+- 应用本身不联网；只有构建时 `fetch-vendor.bat` 下载 WebView2 SDK 需要网络。
+- 资源管理器右键菜单、开机启动、桌面快捷方式都只写 HKCU，可在设置或首次向导里关闭。
+
+## 首次运行与配置文件位置
+
+标准模式下配置在 `%APPDATA%\AppLibrary\library.cfg`，本地数据（缓存、布局、日志、可选背景）在 `%LOCALAPPDATA%\AppLibrary\`：
+
+| 数据 | 默认位置 | 便携模式 |
+|---|---|---|
+| 配置 `library.cfg` | `%APPDATA%\AppLibrary\library.cfg` | exe 同目录 |
+| 图标缓存 / 布局 | `%LOCALAPPDATA%\AppLibrary\library.cache.txt`、`layout.txt` | 配置文件同目录 |
+| 日志（`scan.log`、`add.log`、`app.log`、`scan_dump.txt`） | `%LOCALAPPDATA%\AppLibrary\logs\` | exe 同目录的 `logs\` |
+| 可选桌面快照 `backdrop.jpg` | `%LOCALAPPDATA%\AppLibrary\backdrop.jpg` | exe 同目录 |
+| WebView2 用户数据 | `%LOCALAPPDATA%\AppLibrary\WebView2\` | — |
+
+便携模式：在 exe 同目录放 `library.cfg`，或放一个空的 `portable.txt`，或运行时加 `--portable`。也可以用 `--data-dir=<路径>` 或环境变量 `APPLIBRARY_DATA_DIR` 覆盖本地数据目录。配置保存用临时文件替换，失败会写日志并提示，不会静默丢失。
+
+首次运行写入的最小配置示例：
 
 ```ini
 vault=C:\Users\<你>\Documents\Shortcuts|2
 display=fullscreen
 language=auto
 hotkey=0
+backdrop=solid
+autostart=0
+tray=0
+explorermenu=1
 ```
 
-界面默认跟随 Windows 显示语言：中文系统显示中文，其他系统显示英文。想固定一种，在 `library.cfg` 里写 `language=zh` 或 `language=en`，重启生效。临时测试可以用 `AppLibrary.exe --lang en`。
+完整键说明见 [library.cfg.example](library.cfg.example) 和下方配置表。
 
-想同时显示开始菜单或其他目录，照着 [library.cfg.example](library.cfg.example) 加可选行：
+## 配置项（`library.cfg`）
 
-```ini
-# programs=<开始菜单>|6         # 只收 .lnk，并过滤安装器/帮助/更新程序
-# root=C:\Users\<你>\Desktop|1  # 再扫一个放零散快捷方式的目录
-```
+每行 `key=value`；扫描根格式 `path|maxDepth`；在键名前加 `!`（如 `!root=...`）可停用该目录但保留这一行。路径不做环境变量展开，写绝对路径。
 
-路径不做环境变量展开，写绝对路径。
+| 键 | 含义 |
+|---|---|
+| `vault=<路径>\|2` | 快捷方式仓库；子文件夹即界面文件夹。要在设置里用「更改仓库位置」修改，不能停用 |
+| `programs=<开始菜单>\|6` | 可选；开始菜单快捷方式（过滤安装器/卸载器/帮助/更新程序） |
+| `root=<目录>\|N` | 可选；通用扫描目录 |
+| `file=<路径>` | 可选；手动添加单个文件 |
+| `hidden=<路径>` | 仅在库中隐藏，绝不删除文件 |
+| `alias=<路径>\|文本` | 自定义搜索别名 |
+| `display=fullscreen\|window` | 启动显示方式 |
+| `language=auto\|zh\|en` | 界面语言；`auto` 跟随 Windows 显示语言 |
+| `hotkey=<word>` | 全局快捷键字（低字节 VK，高字节修饰键：1 Shift / 2 Ctrl / 4 Alt），`0` 为未设置 |
+| `backdrop=solid\|desktop` | 背景：纯色（默认）或本机桌面快照（可选） |
+| `autostart=1\|0` | 开机自动启动（HKCU Run，带 `--tray`） |
+| `tray=1\|0` | 关闭窗口时留在托盘 |
+| `explorermenu=1\|0` | 资源管理器右键菜单集成（HKCU） |
 
-## 手机式文件夹
-
-- 顶部「新建文件夹」→ 输入名字，会在「快捷方式仓库」下建同名子文件夹
-- 把图标**拖到文件夹中央**即归类（仓库里的文件真的移动，外部条目复制 / 新建快捷方式进仓库，原件不动）；拖的是自定义指针拖拽，不依赖 HTML5 DnD
-- **拖动排序**：零散图标和文件夹混排，文件夹内也能拖；实时插入 + 其他格子位移动画让位，顺序自动保存；文件夹格子左右两边留给排序，中间才是归类区
-- 文件夹内把图标拖到面包屑或顶部「拖到此处移出文件夹」投放区即可移出
-- 文件夹格子是半透明毛玻璃，显示前 4 个成员的图标 + 总数
-- 点文件夹进入，顶部出现「← 文件夹名 · N 项」；`Esc` 或 ← 返回
-- 文件夹右键：打开 / 重命名 / 打开文件位置 / 删除（仅空文件夹）
-- 文件夹里的图标右键：移出文件夹（移回仓库根目录）
-- 空文件夹显示「+」，新建后还没放东西也能看到
-- 搜索或切换分类时会临时展开文件夹内容，按名字搜得到里面的应用
-
-## 右键「在应用库中创建快捷方式」
-
-已注册到 HKCU（当前用户，不需要管理员），对**所有文件**和**文件夹**生效：
-
-- 文件：`.lnk`/`.url` 直接复制进仓库；其他文件建快捷方式
-- 文件夹：建指向该文件夹的快捷方式
-- 重名自动加 ` (2)`
-- 命令行入口：`AppLibrary.exe --add "<路径>"`，日志在 `add.log`
-
-卸载：
+## 命令行
 
 ```bat
-reg delete "HKCU\Software\Classes\*\shell\AppLibraryAdd" /f
-reg delete "HKCU\Software\Classes\Directory\shell\AppLibraryAdd" /f
+AppLibrary.exe --scan                     :: 只扫描，输出 logs\scan_dump.txt
+AppLibrary.exe --test                     :: 1200×760 测试小窗
+AppLibrary.exe --icon "<快捷方式>" out.png  :: 导出 256px 图标
+AppLibrary.exe --add "<路径>"             :: 把文件/文件夹加入仓库（日志在 logs\add.log）
+AppLibrary.exe --lang en                  :: 本次强制英文（en | zh）
+AppLibrary.exe --tray                     :: 启动后隐藏到托盘
+AppLibrary.exe --portable                 :: 配置/缓存/日志放在 exe 旁
+AppLibrary.exe --data-dir="D:\Data\AppLibrary"  :: 覆盖本地数据目录
 ```
 
-## 启动与缓存
+## 日志与排错
 
-- 图标/数量有缓存：`%LOCALAPPDATA%\AppLibrary\library.cache.txt`（约 2MB）
-- 第二次起启动直接读缓存渲染（含图标），约 0.4–0.6 秒；后台再扫描，签名没变就不重绘
-- 首次运行或增删条目后才重新提取图标（约 1–2 秒），完成后自动写缓存
-- 界面背景是启动时截取的桌面快照（`web/backdrop.jpg`，已 gitignore），CSS 模糊 + 半透明暗色层，形成毛玻璃融入桌面
-- 启动时只有一个 **360×360 的透明浮窗**，里面是 144px 绘制的高清 Logo + 柔和光晕 + 呼吸动画；没有矩形底板
-- Logo 直接从 `app.ico` 解析最大条目的 PNG 字节（256px）；**别用 `new Icon(ico,256,256)`**，这个 ico 的 256 是 PNG 条目，会抛异常并回退到 32px
-- WebView2 在屏幕外（-2760,0）加载；**等页面首次渲染 + 所有图标提取完成**才显示启动器，Logo 用 320ms easeOut 放大并淡出，页面同时 240ms 淡入
-- 显示全屏的那一瞬间启动器置顶（TopMost），并把 Logo 再抬到它上面；700ms 后释放置顶
-- 主窗体在加载期间不抢前台；8 秒兜底强开
-- 右上角 × 左边的按钮：**最大化 ↔ 窗口 即时切换**（不重启，页面状态保留）；最大化铺满工作区、保留任务栏；窗口模式可拖顶部移动
-- 设置里的「显示方式」是启动默认（最大化不遮任务栏 / 窗口）；切换按钮也会写入 `library.cfg` 的 `display=`
-- `scan.log` 里有 `boot xxxms` 时间线
-
-## 图标来源（v3）
-
-- `.lnk`：`IconLocation`（带索引）→ 目标 exe → 快捷方式本身
-- 优先 **PrivateExtractIcons 256px**（user32），拿到高清大图；失败才退回 SHGetImageList/ExtractAssociatedIcon
-- 提取后裁掉透明边（Trim），再按 94% 等比放进 96px 画布，避免图标忽大忽小
-- Steam 游戏（`steam://rungameid/<id>` 的 `.url`，或 `steam.exe -applaunch <id>` 的 .lnk）：从 `SteamPath\appcache\librarycache\<id>\library_600x900.jpg` 取封面，居中裁方、22% 圆角；没有封面就用小图标
-- 图标加载后隐藏底下的首字母占位，避免「图标叠字」
-- 改图标逻辑后记得把缓存头 `v3` 往上 bump，强制重建一次
-
-## 图标素材
-
-- 控件图标改用 **Material Symbols Rounded（filled，Apache-2.0）**，实心、笔画粗、光学居中；素材来自 motion-kit 项目的 `assets/icons/material-rounded/`
-- Ionicons 8.1.1（MIT）仍保留在 `assets/icons/ionicons/` 备用
-- 以 SVG sprite 内联在 `web/index.html`，用 `<use>` 引用；外层 `viewBox` 必须是 `0 0 24 24`，符号自带 `0 -960 960 960`，否则会因二次映射而空白
-- 注意：外链 SVG 的 CSS `mask-image` 在 file:// 下没渲染，必须内联 sprite
-
-## 自动分组建议
-
-顶部闪光图标 → 按关键词给出「游戏 / 设计摄影 / 网络 / 开发 / AI 工具 / 影音 / 办公学习 / 系统工具」建议；每组可取消勾选，点「应用所选」才真正建文件夹并移动快捷方式（不删文件，已分组的不会动）。
-
-## 操作
-
-- `Enter` 打开第一个结果，`Esc` 关闭/返回，`↑↓←→` 选择，`/` 或 `Ctrl+F` 搜索
-- 搜索框右侧 `×` 清空当前输入
-- 右上角图标按钮（悬停有提示）：添加文件 / 扫描目录 / 新建文件夹 / 刷新 / 关闭
-- 右键图标：打开 / 打开文件位置 / 移出文件夹 / 从库中隐藏
-- 「从库中隐藏」只写 `library.cfg` 的 `hidden=`，**绝不删除快捷方式文件**；有二次确认、5 秒「撤销」、设置里还能「恢复所有已隐藏的项目」
-
-## 往库里加东西
-
-1. **推荐**：把 `.lnk` / `.url` 直接丢进仓库目录（默认 `文档\Shortcuts`，可建子文件夹，深度 2）
-2. 免安装软件：给主 exe 在仓库里建个快捷方式即可，软件本身放哪都行
-3. 任意文件/文件夹右键 →「在应用库中创建快捷方式」
-4. 顶部「添加文件」/「扫描目录」
+- 日志统一在 `%LOCALAPPDATA%\AppLibrary\logs\`（便携模式在 exe 旁 `logs\`）：
+  - `app.log`：配置保存、背景截取、热键注册、右键菜单、托盘、WebView 初始化、撤销等错误
+  - `scan.log`：启动时间线和扫描耗时；`SCAN ERROR` 记录扫描异常
+  - `add.log`：命令行添加和外部拖入导入记录
+- 设置 →「打开日志目录」可直接打开该文件夹。
+- 扫描/导入/快捷键失败会通过 Toast 或对话框提示，不再静默失败。
 
 ## 构建
 
@@ -133,15 +165,52 @@ build.bat
 - `fetch-vendor.bat` 从 NuGet 下载 `Microsoft.Web.WebView2` 1.0.2210.55，把三个 DLL 放进 `vendor/`（该目录不进 git）
 - `csc`（.NET Framework 4.x），`/platform:x64`，C# 5 语法；不需要 Visual Studio
 - 构建时把 `vendor/` 里的 DLL 复制到根目录，运行时必须和 exe 同目录
-- 依赖系统已装的 WebView2 Runtime（Win11/Edge 自带）
-- `AppLibrary.exe --scan` 只扫描，输出 `scan_dump.txt`，调试用
-- `AppLibrary.exe --test` 用 1200×760 小窗运行，不占满屏幕，测试用
-- `AppLibrary.exe --icon "<快捷方式>" out.png` 单独导出一个图标的 256px PNG，排查图标用
+- 依赖系统已装的 WebView2 Runtime（Win11 / Edge 自带）
 
-## 已知
+## 打包发布
 
-- 界面用 `file://` 直接加载 `web/index.html`。别改回 `https://applib.local` 虚拟主机：WebView2 在本机解析这个假域名要 ~2 秒，`file://` 只要 ~90ms。启动到可交互约 0.4 秒（`scan.log` 里有 `boot xxxms` 时间线）
-- 图标：SHGetImageList JUMBO → 缩到 96px PNG，首次约 1–2 秒，之后走缓存秒出
-- 扫描：约 190 条约 500ms
-- 窗体 DPI-aware；截屏脚本必须先 `SetProcessDPIAware()`，否则只截到 2048×1152
-- WebView2 用户数据在 `%LOCALAPPDATA%\AppLibrary\WebView2`
+```bat
+package.bat
+```
+
+`package.bat` 会先调用 `build.bat`，再由 `tools\package.ps1` 按 `VERSION` 生成 `dist\AppLibrary-v<版本>-win-x64.zip`（包含 exe、三个 WebView2 DLL、`web/`、文档和许可，自动排除用户配置/缓存/背景/日志等运行数据）。
+
+GitHub Actions 工作流 [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在推送 `v*` 标签时于 `windows-latest` 上自动拉取 SDK、编译、打包，并创建 GitHub Release 上传 zip：
+
+```bat
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+推送前先把 `VERSION` 改成对应版本号（工作流会校验标签与 `VERSION` 一致）。
+
+## 项目结构
+
+```
+AppLibrary.cs             宿主：扫描、图标、WebView2、全局热键、托盘、设置、导入/撤销
+web/                      界面（index.html、app.js、style.css、i18n.js 及本地库）
+web/libs/                 anime.js 5.0.1、Motion（MIT）
+web/assets/icons/         Ionicons（MIT）、Material Symbols（Apache-2.0）
+tools/fetch-vendor.ps1    下载 WebView2 SDK 到 vendor/
+tools/package.ps1         生成 dist/AppLibrary-v<版本>-win-x64.zip
+build.bat、package.bat、fetch-vendor.bat
+.github/workflows/release.yml
+VERSION                   版本号，设置页显示
+FEATURES.md               中文详细设计笔记
+FEATURES.en.md            英文设计摘要
+docs/                     截图与拖拽演示 GIF
+app.ico、app.manifest、LICENSE、THIRD-PARTY.md、LICENSES/
+```
+
+## 已知限制
+
+- 普通网页快捷方式没有本地目标，「打开文件位置」只能选中 `.url` 文件
+- 窗口模式固定 1280×800
+- 默认使用系统 shell 图标，唯一的高清特例是 Steam 封面
+- 大量图标首次提取约需数秒，期间只显示启动 Logo
+- 全局快捷键必须含 Ctrl/Alt/Shift + 一个键，且不能被别的程序占用（冲突会提示并保留旧设置）；需要应用驻留托盘才能在任意位置唤起
+- 首次运行向导里的文件夹选择框跟随系统对话框语言
+
+## 许可
+
+MIT — 见 [LICENSE](LICENSE)。第三方组件与许可见 [THIRD-PARTY.md](THIRD-PARTY.md)。

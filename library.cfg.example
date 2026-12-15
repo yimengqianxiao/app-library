@@ -1,16 +1,39 @@
-# AppLibrary config (first run creates this automatically)
-# Scan roots: path|maxDepth
+# AppLibrary config
+#
+# Default location: %APPDATA%\AppLibrary\library.cfg
+# Portable mode: put library.cfg next to AppLibrary.exe, or create portable.txt
+# (or run with --portable). Then config/cache/logs stay beside the exe.
+#
+# Scan roots use path|maxDepth. Prefix a root key with ! to disable it
+# without deleting the line (for example !root=...).
 # Environment variables are not expanded; use absolute paths.
 
 vault=C:\Users\<you>\Documents\Shortcuts|2
 
-# Optional: also show Start Menu programs
+# Optional: also show Start Menu programs (scan only, nothing is copied)
 # programs=C:\Users\<you>\AppData\Roaming\Microsoft\Windows\Start Menu\Programs|6
 # programs=C:\ProgramData\Microsoft\Windows\Start Menu\Programs|6
 
-# Optional: also show a folder of loose shortcuts
+# Optional: also show a folder of loose shortcuts, or a single file
 # root=C:\Users\<you>\Desktop|1
+# file=C:\Users\<you>\Desktop\Tool.lnk
+
+# Optional: hide an item from the library only (never deletes the file)
+# hidden=C:\Users\<you>\Documents\Shortcuts\Old.lnk
+
+# Optional: search alias shown under the tile and matched by search
+# alias=C:\Users\<you>\Documents\Shortcuts\WeChat.lnk|WeChat
 
 display=fullscreen
 language=auto
 hotkey=0
+
+# solid (default) | desktop (blurred local desktop snapshot, opt-in)
+backdrop=solid
+
+# Startup & tray
+autostart=0
+tray=0
+
+# Explorer right-click "Create shortcut in AppLibrary" (HKCU, no admin)
+explorermenu=1

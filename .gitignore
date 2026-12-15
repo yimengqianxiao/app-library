@@ -1,8 +1,19 @@
+# User/runtime data (portable or older layouts)
+library.cfg
+portable.txt
+backdrop.jpg
 web/backdrop.jpg
+library.cache.txt
+layout.txt
+logs/
 scan.log
 add.log
+app.log
 scan_dump.txt
-library.cfg
+*.tmp
+
+# Build outputs and dependencies
+dist/
 *.exe
 vendor/
 Microsoft.Web.WebView2.Core.dll

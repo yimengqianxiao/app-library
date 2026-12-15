@@ -35,6 +35,19 @@
   var modalTitle = document.getElementById("modalTitle");
   var modalInput = document.getElementById("modalInput");
   var modalTip = document.getElementById("modalTip");
+  var emptyActions = document.getElementById("emptyActions");
+  var emptyBackWrap = document.getElementById("emptyBackWrap");
+  var dragHint = document.getElementById("dragHint");
+  var extOverlay = document.getElementById("extOverlay");
+  var extText = document.getElementById("extText");
+  var coach = document.getElementById("coach");
+  var coachSpot = document.getElementById("coachSpot");
+  var coachCard = document.getElementById("coachCard");
+  var coachStepEl = document.getElementById("coachStep");
+  var coachTitle = document.getElementById("coachTitle");
+  var coachText = document.getElementById("coachText");
+  var coachNext = document.getElementById("coachNext");
+  var coachSkip = document.getElementById("coachSkip");
 
   var state = {
     entries: [],
@@ -55,7 +68,21 @@
     hotkey: 0,
     hotkeyText: "未设置",
     hotkeyRecording: false,
-    vault: ""
+    vault: "",
+    language: "auto",
+    version: "",
+    portable: false,
+    configPath: "",
+    logsDir: "",
+  dataDir: "",
+    autostart: false,
+    tray: false,
+    explorerMenu: false,
+    backdrop: "solid",
+    backdropUri: null,
+    roots: [],
+    userScanRequested: false,
+    suggestPrompted: false
   };
 
   var iconCache = {};
@@ -150,6 +177,107 @@
     return k === "web" ? "网页" : k === "script" ? "脚本" : "应用";
   }
 
+  function displayName(e) {
+    return (e && (e.alias || e.name)) || "";
+  }
+
+  var PINYIN_CHARS = {
+    "微": "w", "信": "x", "钉": "d", "腾": "t", "讯": "x", "会": "h", "议": "y", "网": "w",
+    "易": "y", "云": "y", "音": "y", "乐": "y", "百": "b", "度": "d", "盘": "p", "夸": "k",
+    "克": "k", "迅": "x", "雷": "l", "哔": "b", "哩": "l", "淘": "t", "宝": "b", "支": "z",
+    "付": "f", "抖": "d", "小": "x", "红": "h", "书": "s", "知": "z", "乎": "h", "爱": "a",
+    "奇": "q", "艺": "y", "优": "y", "酷": "k", "学": "x", "习": "x", "办": "b", "公": "g",
+    "视": "s", "频": "p", "浏": "l", "览": "l", "器": "q", "计": "j", "算": "s", "机": "j",
+    "记": "j", "事": "s", "本": "b", "画": "h", "图": "t", "设": "s", "置": "z", "控": "k",
+    "制": "z", "面": "m", "板": "b", "任": "r", "务": "w", "管": "g", "理": "l", "文": "w",
+    "件": "j", "资": "z", "源": "y", "终": "z", "端": "d", "命": "m", "令": "l", "提": "t",
+    "示": "s", "符": "f", "应": "y", "用": "y", "商": "s", "店": "d", "照": "z", "片": "p",
+    "相": "x", "日": "r", "历": "l", "时": "s", "钟": "z", "天": "t", "气": "q", "地": "d",
+    "邮": "y", "游": "y", "戏": "x", "开": "k", "发": "f", "工": "g", "具": "j", "系": "x",
+    "统": "t", "络": "l", "影": "y", "像": "x", "桌": "z", "启": "q", "动": "d", "更": "g",
+    "新": "x", "卸": "x", "载": "z", "帮": "b", "助": "z", "退": "t", "出": "c", "登": "d",
+    "录": "l", "账": "z", "户": "h", "银": "y", "行": "h", "聊": "l", "电": "d", "子": "z",
+    "表": "b", "格": "g", "幻": "h", "灯": "d", "媒": "m", "体": "t", "播": "b", "放": "f",
+    "截": "j", "屏": "p", "压": "y", "缩": "s", "解": "j", "安": "a", "装": "z", "软": "r",
+    "硬": "y", "式": "s", "化": "h", "清": "q", "上": "s", "下": "x", "链": "l", "接": "j",
+    "快": "k", "捷": "j", "方": "f", "目": "m", "夹": "j", "库": "k", "选": "x", "择": "z",
+    "粘": "z", "贴": "t", "保": "b", "存": "c", "删": "s", "除": "c", "重": "c", "名": "m",
+    "搜": "s", "索": "s", "全": "q", "部": "b", "项": "x", "高": "g", "级": "j", "内": "n"
+  };
+  var PINYIN_PHRASES = [
+    ["微信", "weixin"], ["腾讯会议", "tengxunhuiyi"], ["腾讯视频", "tengxunshipin"], ["腾讯", "tengxun"],
+    ["钉钉", "dingding"], ["网易云音乐", "wangyiyunyinyue"], ["网易云", "wangyiyun"], ["百度网盘", "baiduwangpan"],
+    ["百度", "baidu"], ["夸克", "kuake"], ["迅雷", "xunlei"], ["哔哩哔哩", "bilibili"], ["哔哩", "bili"],
+    ["淘宝", "taobao"], ["支付宝", "zhifubao"], ["抖音", "douyin"], ["小红书", "xiaohongshu"], ["知乎", "zhihu"],
+    ["爱奇艺", "aiqiyi"], ["优酷", "youku"], ["QQ音乐", "qqyinyue"], ["文件资源管理器", "wenjianziyuanguanliqi"],
+    ["资源管理器", "ziyuanguanliqi"], ["任务管理器", "renwuguanliqi"], ["控制面板", "kongzhimianban"],
+    ["命令提示符", "minglingtishifu"], ["计算器", "jisuanqi"], ["记事本", "jishiben"], ["画图", "huatu"],
+    ["设置", "shezhi"], ["照片", "zhaopian"], ["应用商店", "yinyongshangdian"], ["浏览器", "liulanqi"],
+    ["游戏", "youxi"], ["开发", "kaifa"], ["工具", "gongju"], ["设计", "sheji"], ["网络", "wangluo"],
+    ["影音", "yingyin"], ["办公", "bangong"], ["学习", "xuexi"], ["系统", "xitong"], ["终端", "zhongduan"],
+    ["音乐", "yinyue"], ["视频", "shipin"], ["图片", "tupian"], ["播放器", "bofangqi"], ["压缩", "yasuo"],
+    ["解压", "jieya"], ["截图", "jietu"], ["录屏", "luping"], ["卸载", "xiezai"]
+  ];
+
+  function pinyinOf(text) {
+    var initials = "";
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (PINYIN_CHARS[ch]) initials += PINYIN_CHARS[ch];
+      else if (/[a-z0-9]/i.test(ch)) initials += ch.toLowerCase();
+    }
+    var full = "";
+    for (var j = 0; j < PINYIN_PHRASES.length; j++) {
+      if (text.indexOf(PINYIN_PHRASES[j][0]) >= 0) full += " " + PINYIN_PHRASES[j][1];
+    }
+    return (initials + " " + full).trim();
+  }
+
+  function scoreField(query, s, allowFuzzy) {
+    if (!s) return -1;
+    var idx = s.indexOf(query);
+    if (idx >= 0) return 100 - Math.min(idx, 40) + (idx === 0 ? 20 : 0);
+    if (!allowFuzzy) return -1;
+    var qi = 0, score = 0, last = -1, streak = 0;
+    for (var i = 0; i < s.length && qi < query.length; i++) {
+      if (s.charAt(i) === query.charAt(qi)) {
+        qi++;
+        streak = (i === last + 1) ? streak + 1 : 1;
+        score += 4 + streak * 2;
+        last = i;
+      }
+    }
+    return qi === query.length ? score - s.length * 0.05 : -1;
+  }
+
+  function matchScore(e, query) {
+    if (!query) return 0;
+    var tokens = query.trim().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return 0;
+    var name = (e.name || "").toLowerCase();
+    var alias = (e.alias || "").toLowerCase();
+    var path = (e.path || "").toLowerCase();
+    var py = e._py != null ? e._py : (e._py = pinyinOf((e.name || "") + " " + (e.alias || "")).toLowerCase());
+    var fields = [
+      { s: alias || name, fuzzy: true, bonus: 14 },
+      { s: name, fuzzy: true, bonus: 8 },
+      { s: py, fuzzy: true, bonus: 2 },
+      { s: path, fuzzy: false, bonus: 0 }
+    ];
+    var total = 0;
+    for (var t = 0; t < tokens.length; t++) {
+      var best = -1;
+      for (var i = 0; i < fields.length; i++) {
+        var sc = scoreField(tokens[t], fields[i].s, fields[i].fuzzy);
+        if (sc >= 0) sc += fields[i].bonus;
+        if (sc > best) best = sc;
+      }
+      if (best < 0) return -1;
+      total += best;
+    }
+    return total;
+  }
+
   function paletteOf(name) {
     return PALETTE[hash(name) % PALETTE.length];
   }
@@ -210,6 +338,8 @@
     updateNames();
     updateStats();
     applyFilter(false);
+    updateSuggestBadge();
+    maybeSuggestPrompt();
     if (!quiet && !reduced) playEntrance();
     else grid.querySelectorAll(".tile").forEach(function (t) { t.style.opacity = "1"; });
   }
@@ -263,13 +393,13 @@
     t.type = "button";
     t.className = "tile";
     t.dataset.id = e.id;
-    t.title = e.path + "  ·  " + tr(kindLabel(e.kind));
+    t.title = e.path + "  ·  " + tr(kindLabel(e.kind)) + (e.alias ? "  ·  " + e.name : "");
     t.style.opacity = reduced ? "1" : "0";
 
     var pal = paletteOf(e.name);
     t.innerHTML =
       '<div class="icon" style="--c1:' + pal[0] + ";--c2:" + pal[1] + '">' +
-        '<span class="letter">' + esc((e.name || "?").charAt(0)) + "</span>" +
+        '<span class="letter">' + esc(displayName(e).charAt(0) || "?") + "</span>" +
         '<img data-icon-id="' + e.id + '" alt="" draggable="false">' +
       "</div>" +
       '<div class="name"></div>' +
@@ -372,6 +502,26 @@
   var dragState = null;
   var suppressClick = false;
 
+  function showDragHint(d) {
+    if (!dragHint) return;
+    var text;
+    if (d.kind === "entry" && d.e) {
+      if (state.openFolder !== null) {
+        text = tr("拖到顶部「移出」区域移出文件夹 · 拖到图标之间调整顺序");
+      } else {
+        text = tr("拖到文件夹中间归类 · 拖到其它图标之间或边缘排序");
+      }
+    } else {
+      text = tr("拖动文件夹到其它位置调整顺序");
+    }
+    dragHint.textContent = text;
+    dragHint.hidden = false;
+  }
+
+  function hideDragHint() {
+    if (dragHint) dragHint.hidden = true;
+  }
+
   function startPointerDrag(t, opts, ev) {
     if (ev.button !== 0) return;
     dragState = {
@@ -462,6 +612,7 @@
       d.t.classList.add("dragging");
       d.ghost = makeGhost(d.t);
       document.body.appendChild(d.ghost);
+      showDragHint(d);
       if (d.canDropOut && dropOut) {
         var cr = crumb.getBoundingClientRect();
         dropOut.style.top = Math.round(cr.top - 6) + "px";
@@ -523,6 +674,7 @@
       dropOut.hidden = true;
       dropOut.classList.remove("drop-target");
     }
+    hideDragHint();
     if (!d.moved) return;
 
     suppressClick = true;
@@ -531,14 +683,9 @@
 
     if (!d.target) return;
     if (d.target === dropOut || d.target === crumb) {
-      if (d.kind === "entry" && d.e) {
-        post("move", d.e.path, "");
-        toast(tr("已移出文件夹"));
-      }
+      if (d.kind === "entry" && d.e) post("move", d.e.path, "");
     } else if (d.kind === "entry" && d.e) {
-      var name = d.target.dataset.folder;
-      post("move", d.e.path, name);
-      toast(trf("已移入「{0}」", name));
+      post("move", d.e.path, d.target.dataset.folder);
     }
   }
 
@@ -591,14 +738,13 @@
   }
 
   function updateNames() {
-    var qq = state.query.toLowerCase();
+    var qq = state.query;
     Object.keys(state.tiles).forEach(function (id) {
       var e = state.byId[id];
       if (!e) return;
       var el = state.tiles[id].querySelector(".name");
-      el.innerHTML = qq && e.name.toLowerCase().indexOf(qq) >= 0
-        ? highlight(e.name, qq)
-        : esc(e.name);
+      var label = displayName(e);
+      el.innerHTML = qq ? highlightName(label, qq) : esc(label);
     });
   }
 
@@ -615,6 +761,25 @@
     return out + esc(name.slice(i));
   }
 
+  function highlightName(text, query) {
+    var lower = text.toLowerCase();
+    if (lower.indexOf(query) >= 0) return highlight(text, query);
+    var token = query.split(/\s+/)[0];
+    if (token && lower.indexOf(token) >= 0) return highlight(text, token);
+    // subsequence highlight
+    var qi = 0, out = "";
+    for (var i = 0; i < text.length && qi < token.length; i++) {
+      if (lower.charAt(i) === token.charAt(qi)) {
+        out += "<mark>" + esc(text.charAt(i)) + "</mark>";
+        qi++;
+      } else {
+        out += esc(text.charAt(i));
+      }
+    }
+    if (qi < token.length) return esc(text);
+    return out + esc(text.slice(i));
+  }
+
   /* ---------------- filtering ---------------- */
 
   function matches(e) {
@@ -627,7 +792,7 @@
     }
     var qq = state.query;
     if (!qq) return true;
-    return e.name.toLowerCase().indexOf(qq) >= 0 || e.path.toLowerCase().indexOf(qq) >= 0;
+    return matchScore(e, qq) >= 0;
   }
 
   function applyFilter(animate) {
@@ -653,16 +818,21 @@
     });
 
     empty.hidden = visible.length > 0 || state.scanning;
+    emptyActions.hidden = true;
+    emptyBackWrap.hidden = true;
     if (!empty.hidden) {
+      var bareRoot = state.openFolder === null && !state.query && state.category === "全部";
       if (state.query) {
         emptyText.textContent = trf("没有找到「{0}」", state.query);
         emptyHint.textContent = tr("换一个关键词，或按 Esc 关闭");
       } else if (state.openFolder !== null) {
         emptyText.textContent = trf("「{0}」还是空的", state.openFolder);
-        emptyHint.textContent = tr("回到上一层，把图标拖到这个文件夹上");
-      } else if (!state.entries.length) {
+        emptyHint.textContent = tr("回到上一层，把图标拖到这个文件夹上，或直接拖文件进来");
+        emptyBackWrap.hidden = false;
+      } else if (!state.entries.length && bareRoot) {
         emptyText.textContent = tr("库还是空的");
-        emptyHint.textContent = tr("把 .lnk / .url 拖进仓库文件夹，或用右上角「添加文件」");
+        emptyHint.textContent = tr("从开始菜单导入，或把文件/文件夹拖进窗口（会复制进仓库）");
+        emptyActions.hidden = false;
       } else {
         emptyText.textContent = tr("这一类里还没有内容");
         emptyHint.textContent = tr("换一个分类，或按 Esc 关闭");
@@ -864,6 +1034,7 @@
       ];
     } else {
       items = [["open", "打开", "open", false], ["reveal", "打开文件位置", "folder-open", false]];
+      items.push(["alias", spec.entry.alias ? "修改别名" : "设置别名", "edit", false]);
       if (spec.entry.group) items.push(["moveout", "移出文件夹", "undo", false]);
       items.push(["hide", "从库中隐藏", "close", true]);
     }
@@ -908,6 +1079,11 @@
     var e = spec.entry;
     if (action === "open") post("launch", e.path, e.args || "");
     else if (action === "reveal") post("reveal", e.path);
+    else if (action === "alias") {
+      promptModal("设置别名", e.alias || "", tr("别名会显示在图标下方，并参与搜索；留空可清除别名"), function (v) {
+        post("setalias", e.path, v);
+      }, true);
+    }
     else if (action === "moveout") post("move", e.path, "");
     else if (action === "hide") {
       confirmAction("从库中隐藏",
@@ -946,12 +1122,14 @@
   /* ---------------- modal ---------------- */
 
   var modalCb = null;
+  var modalAllowEmpty = false;
 
-  function promptModal(title, initial, tip, cb) {
+  function promptModal(title, initial, tip, cb, allowEmpty) {
     modalTitle.textContent = tr(title);
     modalInput.value = initial || "";
-    modalTip.textContent = tip || "";
+    modalTip.textContent = tr(tip || "");
     modalCb = cb;
+    modalAllowEmpty = !!allowEmpty;
     modal.hidden = false;
     if (!reduced && window.anime) {
       anime.animate(modal.querySelector(".modal-box"), {
@@ -965,13 +1143,14 @@
   function closeModal() {
     modal.hidden = true;
     modalCb = null;
+    modalAllowEmpty = false;
     modalInput.value = "";
   }
 
   function submitModal() {
     if (!modalCb) return;
     var v = modalInput.value.trim();
-    if (!v) { modalTip.textContent = tr("名称不能为空"); return; }
+    if (!v && !modalAllowEmpty) { modalTip.textContent = tr("名称不能为空"); return; }
     if (/[\\/:*?"<>|]/.test(v)) { modalTip.textContent = tr("不能包含 \\ / : * ? \" < > |"); return; }
     var cb = modalCb;
     closeModal();
@@ -1001,10 +1180,16 @@
           post("mkdir", v);
         });
       } else if (a === "suggest") openSuggest();
+      else if (a === "help") startCoach(true);
       else if (a === "settings") openSettings();
       else if (a === "close") post("close");
     });
   });
+
+  document.getElementById("emptyImportStart").addEventListener("click", function () { post("importstart"); });
+  document.getElementById("emptyAddFiles").addEventListener("click", function () { post("addfiles"); });
+  document.getElementById("emptyOpenVault").addEventListener("click", function () { post("openvault"); });
+  document.getElementById("emptyBack").addEventListener("click", exitFolder);
 
   var GROUP_RULES = [
     { name: "游戏", words: ["steam", "steamapps", "epic games", "ubisoft", "riot", "valorant", "无畏契约", "米哈游", "鹰角", "明日方舟", "绝区零", "极限国度", "极限竞速", "forza", "pcl", "minecraft", "simhub", "moza", "神力科莎", "assetto", "pcsx2", "undertale", "hollow knight", "kerbal", "饥荒", "civilization", "sid meier", "galgame", "pvz", "paradox", "electronic arts", "ea desktop", "ea app", "euro truck", "truck simulator", "赛车"] },
@@ -1111,43 +1296,96 @@
     setHidden.hidden = true;
     state.hotkeyRecording = false;
     hotkeyAction.textContent = tr("录制");
-    hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
-    document.addEventListener("keydown", function (ev) {
-    if (!state.hotkeyRecording) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (ev.key === "Escape") {
-      state.hotkeyRecording = false;
-      hotkeyAction.textContent = tr("录制");
-      hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
-      return;
-    }
-    if (ev.isComposing) return;
-    var mods = (ev.shiftKey ? 1 : 0) | (ev.ctrlKey ? 2 : 0) | (ev.altKey ? 4 : 0);
-    if (mods === 0 && (ev.keyCode === 8 || ev.keyCode === 46)) {
-      state.hotkeyRecording = false;
-      hotkeyAction.textContent = tr("保存…");
-      post("sethotkey", "0|0");
-      return;
-    }
-    if (mods === 0) { hotkeyTextEl.textContent = tr("需要 Ctrl/Alt/Shift"); return; }
-    var vk = ev.keyCode;
-    if (!vk || vk === 16 || vk === 17 || vk === 18 || vk === 91 || vk === 92 || vk === 93) return;
-    state.hotkeyRecording = false;
-    hotkeyAction.textContent = tr("保存…");
-    post("sethotkey", mods + "|" + vk);
-  }, true);
-
-  setModal.querySelectorAll('input[name="display"]').forEach(function (r) {
-      r.checked = r.value === state.display;
-    });
+    hotkeyTextEl.textContent = state.hotkeyText ? (LANG === "en" ? state.hotkeyText : tr(state.hotkeyText)) : tr("未设置");
+    syncSettingsUI();
     post("hiddenlist");
+    post("roots");
     setModal.hidden = false;
     if (!reduced && window.anime) {
       anime.animate(setModal.querySelector(".modal-box"), {
         opacity: [0, 1], scale: [0.95, 1], y: [10, 0], duration: 180, easing: "easeOutCubic"
       });
     }
+  }
+
+  function modeLabel(mode) {
+    if (mode === "vault") return tr("仓库");
+    if (mode === "programs") return tr("开始菜单");
+    if (mode === "projects") return tr("项目");
+    return tr("目录");
+  }
+
+  function renderRoots() {
+    var box = document.getElementById("rootsList");
+    if (!box) return;
+    box.innerHTML = "";
+    (state.roots || []).forEach(function (r) {
+      var row = document.createElement("div");
+      row.className = "root-row";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!r.enabled;
+      cb.disabled = r.mode === "vault";
+      cb.title = r.mode === "vault" ? tr("快捷方式仓库（不可停用）") : tr("启用或停用这个目录");
+      cb.addEventListener("change", function () { post("toggleroot", String(r.index)); });
+      var info = document.createElement("div");
+      info.className = "root-info";
+      var top = document.createElement("div");
+      top.className = "root-name";
+      top.textContent = r.name + " · " + modeLabel(r.mode);
+      if (!r.exists) {
+        var warn = document.createElement("span");
+        warn.className = "root-warn";
+        warn.textContent = tr("目录不存在");
+        top.appendChild(warn);
+      }
+      var p = document.createElement("div");
+      p.className = "root-path";
+      p.textContent = r.path;
+      p.title = r.path;
+      info.appendChild(top);
+      info.appendChild(p);
+      row.appendChild(cb);
+      row.appendChild(info);
+      if (r.mode !== "vault") {
+        var rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "root-remove";
+        rm.title = tr("移除");
+        rm.textContent = "×";
+        rm.addEventListener("click", function () { post("removeroot", String(r.index)); });
+        row.appendChild(rm);
+      }
+      box.appendChild(row);
+    });
+    if (!box.children.length) {
+      box.innerHTML = '<div class="hidden-empty">' + esc(tr("没有扫描目录")) + '</div>';
+    }
+  }
+
+  function syncSettingsUI() {
+    setModal.querySelectorAll('input[name="display"]').forEach(function (r) {
+      r.checked = r.value === state.display;
+    });
+    var langSel = document.getElementById("langSelect");
+    if (langSel) langSel.value = state.language || "auto";
+    var ca = document.getElementById("chkAutostart");
+    var ct = document.getElementById("chkTray");
+    var cb = document.getElementById("chkBackdrop");
+    var ce = document.getElementById("chkExplorer");
+    if (ca) ca.checked = !!state.autostart;
+    if (ct) ct.checked = !!state.tray;
+    if (cb) cb.checked = state.backdrop === "desktop";
+    if (ce) ce.checked = !!state.explorerMenu;
+    var ver = document.getElementById("appVersion");
+    if (ver) ver.textContent = state.version ? "v" + state.version : "";
+    var vp = document.getElementById("vaultPath");
+    if (vp) vp.textContent = state.vault || tr("未配置");
+    var paths = document.getElementById("setPaths");
+    if (paths) {
+      paths.textContent = trf("配置文件：{0} · 数据目录：{1}（{2}）", state.configPath || "-", state.dataDir || state.logsDir || "-", state.portable ? tr("便携版") : tr("标准安装"));
+    }
+    renderRoots();
   }
 
   function closeSettings() {
@@ -1210,6 +1448,7 @@
       box.appendChild(row);
     });
   }
+
   document.addEventListener("keydown", function (ev) {
     if (!state.hotkeyRecording) return;
     ev.preventDefault();
@@ -1217,7 +1456,7 @@
     if (ev.key === "Escape") {
       state.hotkeyRecording = false;
       hotkeyAction.textContent = tr("录制");
-      hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
+      hotkeyTextEl.textContent = state.hotkeyText ? (LANG === "en" ? state.hotkeyText : tr(state.hotkeyText)) : tr("未设置");
       return;
     }
     if (ev.isComposing) return;
@@ -1244,19 +1483,234 @@
     });
   });
 
+  var langSel = document.getElementById("langSelect");
+  if (langSel) langSel.addEventListener("change", function () {
+    state.language = langSel.value;
+    post("setlanguage", langSel.value);
+  });
+  function bindCheck(id, cmd) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", function () {
+      post(cmd, el.checked ? "1" : "0");
+    });
+  }
+  bindCheck("chkAutostart", "setautostart");
+  bindCheck("chkTray", "settray");
+  bindCheck("chkExplorer", "setexplorer");
+  var chkBackdrop = document.getElementById("chkBackdrop");
+  if (chkBackdrop) chkBackdrop.addEventListener("change", function () {
+    post("setbackdrop", chkBackdrop.checked ? "desktop" : "solid");
+  });
+  document.getElementById("vaultOpen").addEventListener("click", function () { post("openvault"); });
+  document.getElementById("vaultChange").addEventListener("click", function () { post("changevault"); });
+  document.getElementById("rootAdd").addEventListener("click", function () { post("addfolder"); });
+  document.getElementById("rootStart").addEventListener("click", function () { post("importstart"); });
+  document.getElementById("setLogs").addEventListener("click", function () { post("openlogs"); });
+  document.getElementById("setGuide").addEventListener("click", function () {
+    closeSettings();
+    startCoach(true);
+  });
+
   document.getElementById("back").addEventListener("click", exitFolder);
 
   function requestRescan() {
+    state.userScanRequested = true;
     state.scanning = true;
     skeletons(36);
     updateStats();
     post("rescan");
   }
 
+  /* ---------------- backdrop ---------------- */
+
+  function applyBackdrop(mode, uri) {
+    var useDesktop = mode === "desktop" && !!uri;
+    state.backdrop = useDesktop ? "desktop" : "solid";
+    state.backdropUri = useDesktop ? uri : null;
+    if (useDesktop) {
+      document.body.classList.add("has-backdrop");
+      document.documentElement.style.setProperty("--backdrop-url", 'url("' + String(uri).replace(/"/g, "%22") + '")');
+    } else {
+      document.body.classList.remove("has-backdrop");
+      document.documentElement.style.removeProperty("--backdrop-url");
+    }
+    var cb = document.getElementById("chkBackdrop");
+    if (cb) cb.checked = useDesktop;
+  }
+
+  /* ---------------- external drag & drop ---------------- */
+
+  var extFolder = null;
+
+  function clearExtFolder() {
+    document.querySelectorAll(".folder-tile.drop-target").forEach(function (t) {
+      t.classList.remove("drop-target");
+    });
+    extFolder = null;
+  }
+
+  function findFolderAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    var ft = el.closest(".folder-tile");
+    if (!ft || ft.classList.contains("hidden")) return null;
+    if (state.openFolder !== null) return null;
+    return ft;
+  }
+
+  function handleExtDrag(msg) {
+    if (msg.leave) {
+      extOverlay.hidden = true;
+      clearExtFolder();
+      return;
+    }
+    var ft = findFolderAt(msg.x, msg.y);
+    var folder = ft ? ft.dataset.folder : null;
+    if (folder !== extFolder) {
+      clearExtFolder();
+      if (ft) {
+        ft.classList.add("drop-target");
+        extFolder = folder;
+      }
+    }
+    extText.textContent = folder
+      ? trf("松手导入到文件夹「{0}」（复制，不改原件）", folder)
+      : tr("松手导入到快捷方式仓库（复制，不改原件）");
+    extOverlay.hidden = false;
+  }
+
+  function handleExtDrop(msg) {
+    extOverlay.hidden = true;
+    var ft = findFolderAt(msg.x, msg.y);
+    var group = ft ? ft.dataset.folder : "";
+    clearExtFolder();
+    var paths = msg.paths || [];
+    if (!paths.length) return;
+    post("importexternal", group, paths.join("\n"));
+  }
+
+  /* ---------------- coach marks ---------------- */
+
+  var COACH_STEPS = [
+    { sel: ".search", title: "搜索应用", text: "输入名称、别名、路径或拼音首字母（如 wx）；支持模糊匹配。按 Enter 打开第一个结果，/ 或 Ctrl+F 聚焦搜索。", place: "bottom" },
+    { sel: "#chips", title: "分类筛选", text: "按应用 / 网页 / 脚本 / 项目筛选；搜索或切换分类时会临时展开文件夹里的内容。", place: "bottom" },
+    { sel: ".actions", title: "工具栏", text: "添加文件会复制进仓库；这里还有添加扫描目录、新建文件夹、刷新、自动分组建议、帮助和设置。", place: "bottom" },
+    { sel: ".foot", title: "拖动整理", text: "拖到文件夹中间归类，拖到其它图标之间或边缘排序；文件夹内拖到顶部可移出。外部文件/文件夹直接拖进窗口即可导入。", place: "top" }
+  ];
+  var coachIndex = 0;
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storageSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function startCoach(force) {
+    if (!force && storageGet("applib_tour_seen")) return;
+    coachIndex = 0;
+    coach.hidden = false;
+    showCoachStep();
+  }
+
+  function finishCoach() {
+    coach.hidden = true;
+    storageSet("applib_tour_seen", "1");
+  }
+
+  function showCoachStep() {
+    if (coachIndex >= COACH_STEPS.length) { finishCoach(); return; }
+    var step = COACH_STEPS[coachIndex];
+    coachStepEl.textContent = (coachIndex + 1) + " / " + COACH_STEPS.length;
+    coachTitle.textContent = tr(step.title);
+    coachText.textContent = tr(step.text);
+    coachNext.textContent = coachIndex === COACH_STEPS.length - 1 ? tr("完成") : tr("下一步");
+    coachSkip.textContent = tr("跳过");
+    positionCoach();
+  }
+
+  function positionCoach() {
+    if (coach.hidden) return;
+    var step = COACH_STEPS[coachIndex];
+    if (!step) return;
+    var target = document.querySelector(step.sel);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (!target) {
+      coachSpot.style.display = "none";
+      coachCard.style.left = Math.round((vw - 320) / 2) + "px";
+      coachCard.style.top = Math.round((vh - 180) / 2) + "px";
+      return;
+    }
+    coachSpot.style.display = "";
+    var r = target.getBoundingClientRect();
+    var pad = 6;
+    var left = Math.max(4, r.left - pad), top = Math.max(4, r.top - pad);
+    var width = Math.min(vw - 8 - left, r.width + pad * 2);
+    var height = Math.min(vh - 8 - top, r.height + pad * 2);
+    coachSpot.style.left = left + "px";
+    coachSpot.style.top = top + "px";
+    coachSpot.style.width = width + "px";
+    coachSpot.style.height = height + "px";
+    coachCard.style.visibility = "hidden";
+    coachCard.style.left = "0px";
+    coachCard.style.top = "0px";
+    coachCard.style.display = "block";
+    var cw = coachCard.offsetWidth || 320;
+    var ch = coachCard.offsetHeight || 170;
+    var below = r.bottom + 16;
+    var above = r.top - ch - 16;
+    var cardTop = (step.place === "top" || below + ch > vh - 10) ? Math.max(10, above) : Math.min(vh - ch - 10, below);
+    var cardLeft = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2));
+    coachCard.style.left = Math.round(cardLeft) + "px";
+    coachCard.style.top = Math.round(cardTop) + "px";
+    coachCard.style.visibility = "";
+  }
+
+  coachNext.addEventListener("click", function () {
+    coachIndex++;
+    showCoachStep();
+  });
+  coachSkip.addEventListener("click", finishCoach);
+  window.addEventListener("resize", positionCoach);
+  window.addEventListener("scroll", positionCoach, true);
+
+  /* ---------------- suggest badge / prompt ---------------- */
+
+  function updateSuggestBadge() {
+    var btn = document.getElementById("suggestBtn");
+    if (!btn) return;
+    var has = false;
+    try { has = state.entries.length > 0 && buildSuggestions().length > 0; } catch (e) { has = false; }
+    btn.classList.toggle("has-suggest", has);
+  }
+
+  function maybeSuggestPrompt() {
+    updateSuggestBadge();
+    if (state.suggestPrompted) return;
+    if (storageGet("applib_suggest_seen")) return;
+    if (state.query || state.openFolder !== null) return;
+    var groups = [];
+    try { groups = buildSuggestions(); } catch (e) {}
+    if (groups.length < 2) return;
+    state.suggestPrompted = true;
+    storageSet("applib_suggest_seen", "1");
+    setTimeout(function () {
+      if (!setModal.hidden || !suggestModal.hidden || !confirmModal.hidden || !modal.hidden || !coach.hidden) return;
+      if (state.query || state.openFolder !== null) return;
+      toast(tr("发现可以自动归类的应用"), tr("查看建议"), function () { openSuggest(); });
+    }, 1300);
+  }
+
   /* ---------------- keyboard ---------------- */
 
   document.addEventListener("keydown", function (ev) {
     if (ev.isComposing || ev.keyCode === 229) return;
+    if (!coach.hidden) {
+      if (ev.key === "Escape") { ev.preventDefault(); finishCoach(); }
+      else if (ev.key === "Enter") { ev.preventDefault(); coachNext.click(); }
+      return;
+    }
     var typing = document.activeElement === q;
 
     if (ev.key === "Escape") {
@@ -1277,6 +1731,8 @@
       post("close");
       return;
     }
+    var overlayOpen = !menu.hidden || !suggestModal.hidden || !confirmModal.hidden || !modal.hidden || !setModal.hidden;
+    if (overlayOpen) return;
     if (ev.key === "Enter" && !typing) {
       ev.preventDefault();
       launchFirstVisible();
@@ -1378,14 +1834,34 @@
       if (!state.firstRender) {
         state.firstRender = true;
         post("first-render");
+        setTimeout(function () {
+          if (coach.hidden && setModal.hidden && !storageGet("applib_tour_seen")) startCoach(false);
+        }, 900);
       }
       setTimeout(updateChips, 30);
       if (msg.notice) toast(msg.notice);
     } else if (msg.type === "icons") {
       (msg.items || []).forEach(function (it) { setIcon(it.id, it.icon); });
     } else if (msg.type === "scan") {
-      state.scanning = true;
-      skeletons(36);
+      if (msg.busy) {
+        state.scanning = true;
+        if (!msg.quiet) {
+          stats.textContent = tr("正在扫描…");
+          if (!state.entries.length) skeletons(24);
+        }
+      } else {
+        state.scanning = false;
+        var warnings = msg.warnings && msg.warnings.length ? msg.warnings.join(LANG === "en" ? "; " : "；") : "";
+        if (msg.error) toast(trf("扫描出错：{0}", msg.error));
+        else if (warnings) toast(warnings);
+        if (state.userScanRequested) {
+          state.userScanRequested = false;
+          toast(trf("扫描完成：{0} 项", msg.count || 0));
+        }
+        if (!state.entries.length) applyFilter(false);
+        else updateStats();
+        if (!empty.hidden) applyFilter(false);
+      }
     } else if (msg.type === "hidden") {
       renderHidden(msg.items || []);
     } else if (msg.type === "hotkey") {
@@ -1393,10 +1869,9 @@
       hotkeyAction.textContent = tr("录制");
       if (msg.ok) {
         state.hotkeyText = msg.text || tr("未设置");
-        hotkeyTextEl.textContent = state.hotkeyText;
-        toast(trf("快捷键：{0}", state.hotkeyText));
+        hotkeyTextEl.textContent = LANG === "en" ? state.hotkeyText : tr(state.hotkeyText);
       } else {
-        hotkeyTextEl.textContent = tr(state.hotkeyText) || tr("未设置");
+        hotkeyTextEl.textContent = state.hotkeyText ? (LANG === "en" ? state.hotkeyText : tr(state.hotkeyText)) : tr("未设置");
         toast(msg.error || tr("快捷键被占用"));
       }
     } else if (msg.type === "display") {
@@ -1407,21 +1882,49 @@
       if (radio) radio.checked = true;
     } else if (msg.type === "settings") {
       if (msg.lang) setLang(msg.lang);
+      if (msg.language) state.language = msg.language;
       if (msg.display) {
         state.display = msg.display;
         state.fullscreen = (msg.display === "fullscreen");
         updateWinIcon();
       }
       if (msg.hotkeyText) state.hotkeyText = msg.hotkeyText;
-      if (msg.vault) {
-        state.vault = msg.vault;
-        var vp = document.getElementById("vaultPath");
-        if (vp) vp.textContent = msg.vault;
-      }
+      if (msg.hotkeyError) toast(msg.hotkeyError);
+      if (typeof msg.vault === "string") state.vault = msg.vault;
+      if (typeof msg.version === "string") state.version = msg.version;
+      if (typeof msg.portable === "boolean") state.portable = msg.portable;
+      if (typeof msg.configPath === "string") state.configPath = msg.configPath;
+      if (typeof msg.logsDir === "string") state.logsDir = msg.logsDir;
+      if (typeof msg.dataDir === "string") state.dataDir = msg.dataDir;
+      if (typeof msg.autostart === "boolean") state.autostart = msg.autostart;
+      if (typeof msg.tray === "boolean") state.tray = msg.tray;
+      if (typeof msg.explorerMenu === "boolean") state.explorerMenu = msg.explorerMenu;
+      if (typeof msg.backdrop === "string") state.backdrop = msg.backdrop;
+      if ("backdropUri" in msg) state.backdropUri = msg.backdropUri;
+      if (msg.roots) state.roots = msg.roots;
+      if (typeof msg.backdrop === "string") applyBackdrop(msg.backdrop, msg.backdropUri);
+      if (!setModal.hidden) syncSettingsUI();
+    } else if (msg.type === "backdrop") {
+      applyBackdrop(msg.mode, msg.uri);
+    } else if (msg.type === "language") {
+      setLang(msg.lang);
     } else if (msg.type === "reveal") {
       document.body.classList.add("booted");
     } else if (msg.type === "toast") {
       toast(msg.text);
+    } else if (msg.type === "op") {
+      if (msg.token) {
+        var token = msg.token;
+        toast(msg.text, tr("撤销"), function () { post("undo", String(token)); });
+      } else {
+        toast(msg.text);
+      }
+    } else if (msg.type === "extdrag") {
+      handleExtDrag(msg);
+    } else if (msg.type === "extdrop") {
+      handleExtDrop(msg);
+    } else if (msg.type === "opensettings") {
+      openSettings();
     } else if (msg.type === "order") {
       state.order = msg.map || {};
     } else if (msg.type === "config") {
@@ -1463,7 +1966,40 @@
     render(sample, [devGroup, designGroup], false);
     document.body.classList.add("booted");
     setTimeout(updateChips, 30);
+    state.version = "1.1.0";
+    state.language = "auto";
+    state.vault = "C:\\Users\\Demo\\Documents\\Shortcuts";
+    state.configPath = "%APPDATA%\\AppLibrary\\library.cfg";
+    state.logsDir = "%LOCALAPPDATA%\\AppLibrary\\logs";
+    state.dataDir = "%LOCALAPPDATA%\\AppLibrary";
+    state.explorerMenu = true;
+    state.tray = true;
+    state.roots = [
+      { index: 0, path: state.vault, name: "Shortcuts", depth: 2, mode: "vault", enabled: true, exists: true },
+      { index: 1, path: "C:\\Users\\Demo\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs", name: "Programs", depth: 6, mode: "programs", enabled: true, exists: true }
+    ];
+    state.hotkeyText = "Ctrl+Alt+Space";
+    // Minimal local bridge so drag-to-group / reorder work in the browser preview too.
+    bridge = {
+      addEventListener: function () {},
+      postMessage: function (raw) {
+        var parts = String(raw).split("\n");
+        var cmd = parts[0], a = parts[1] || "", b = parts[2] || "";
+        if (cmd === "move") {
+          var moved = null;
+          for (var i = 0; i < sample.length; i++) {
+            if (sample[i].path === a) { sample[i].group = b; moved = sample[i]; break; }
+          }
+          if (!moved) return;
+          render(sample, [devGroup, designGroup], true);
+          toast(b ? trf("已移入「{0}」", b) : tr("已移出文件夹"));
+        } else if (cmd === "order") {
+          state.order[a] = b ? b.split("\t") : [];
+        }
+      }
+    };
     if (location.hash.indexOf("settings") >= 0) setTimeout(openSettings, 80);
     if (location.hash.indexOf("suggest") >= 0) setTimeout(openSuggest, 80);
+    if (location.hash.indexOf("tour") >= 0) setTimeout(function () { startCoach(true); }, 120);
   }
 })();
